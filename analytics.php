@@ -6,17 +6,17 @@ require_once 'models/Event.php';
 requireLogin();
 
 $event = new Event();
-$participant = new EventParticipant();
 
 // Get event statistics for charts
 try {
     // Get participant count per event for bar chart
-    $stmt = $this->db->prepare("
-        SELECT e.title, COUNT(ep.id) as participant_count
+    $stmt = getDBConnection()->prepare("
+        SELECT e.title, ec.name as category, COUNT(ep.id) as participant_count
         FROM events e
+        LEFT JOIN event_categories ec ON e.category_id = ec.id
         LEFT JOIN event_participants ep ON e.id = ep.event_id AND ep.status != 'cancelled'
         WHERE e.status = 'published'
-        GROUP BY e.id, e.title
+        GROUP BY e.id, e.title, ec.name
         ORDER BY participant_count DESC
         LIMIT 10
     ");
@@ -24,7 +24,7 @@ try {
     $participantData = $stmt->fetchAll();
     
     // Get events per month for time series
-    $stmt = $this->db->prepare("
+    $stmt = getDBConnection()->prepare("
         SELECT DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(*) as event_count
         FROM events
         WHERE status = 'published' AND start_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
@@ -35,7 +35,7 @@ try {
     $monthlyData = $stmt->fetchAll();
     
     // Get category distribution for pie chart
-    $stmt = $this->db->prepare("
+    $stmt = getDBConnection()->prepare("
         SELECT ec.name, ec.color, COUNT(e.id) as event_count
         FROM event_categories ec
         LEFT JOIN events e ON ec.id = e.category_id AND e.status = 'published'
@@ -76,21 +76,30 @@ try {
             border-radius: 10px;
             margin: 2px 0;
             transition: all 0.3s;
+            text-decoration: none;
+            display: block;
+            padding: 10px 15px;
         }
         .sidebar .nav-link:hover,
         .sidebar .nav-link.active {
             background: rgba(255,255,255,0.1);
             color: white;
         }
+        .logout-btn {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: #dc3545;
+        }
+        .logout-btn:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
         .main-content {
             padding: 2rem;
         }
-        .chart-container {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            padding: 1.5rem;
-            margin-bottom: 2rem;
+        .chart-container canvas {
+            flex: 1;
+            max-height: 300px;
         }
         .stats-card {
             background: white;
@@ -132,7 +141,7 @@ try {
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-user-calendar me-2"></i>My Events
+                                <i class="fas fa-list me-2"></i>My Events
                             </a>
                         </li>
                         <?php if ($_SESSION['role'] === 'admin'): ?>
@@ -158,7 +167,7 @@ try {
                             </a>
                         </li>
                         <li class="nav-item mt-3">
-                            <a class="nav-link text-danger" href="?action=logout">
+                            <a class="nav-link logout-btn" href="auth.php?action=logout">
                                 <i class="fas fa-sign-out-alt me-2"></i>Logout
                             </a>
                         </li>
@@ -267,7 +276,7 @@ try {
                             <h5 class="mb-4">
                                 <i class="fas fa-chart-bar me-2"></i>Participants per Event
                             </h5>
-                            <canvas id="participantsChart" height="100"></canvas>
+                            <canvas id="participantsChart"></canvas>
                         </div>
                     </div>
 
@@ -277,7 +286,7 @@ try {
                             <h5 class="mb-4">
                                 <i class="fas fa-chart-pie me-2"></i>Event Categories
                             </h5>
-                            <canvas id="categoryChart" height="200"></canvas>
+                            <canvas id="categoryChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -290,7 +299,7 @@ try {
                             <h5 class="mb-4">
                                 <i class="fas fa-chart-line me-2"></i>Events per Month (Last 12 Months)
                             </h5>
-                            <canvas id="monthlyChart" height="80"></canvas>
+                            <canvas id="monthlyChart"></canvas>
                         </div>
                     </div>
                 </div>
@@ -317,7 +326,7 @@ try {
                                         <?php foreach (array_slice($participantData, 0, 10) as $event): ?>
                                             <tr>
                                                 <td><?= $event['title'] ?></td>
-                                                <td><span class="badge bg-primary">Seminar</span></td>
+                                                <td><span class="badge bg-primary"><?= $event['category'] ?? 'No Category' ?></span></td>
                                                 <td>
                                                     <strong><?= $event['participant_count'] ?></strong>
                                                     <div class="progress" style="height: 4px;">
@@ -461,7 +470,7 @@ try {
             let csv = 'Event Title,Category,Participants,Date\n';
             
             participantData.forEach(event => {
-                csv += `"${event.title}","Seminar",${event.participant_count},"' + new Date().toLocaleDateString() + '"\n';
+                csv += `"${event.title}","${event.category || 'No Category'}",${event.participant_count},"${new Date().toLocaleDateString()}"\n`;
             });
             
             const blob = new Blob([csv], { type: 'text/csv' });

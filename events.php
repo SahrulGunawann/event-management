@@ -10,7 +10,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Get current user info
-$current_user = [
+ $current_user = [
     'id' => $_SESSION['user_id'] ?? 0,
     'username' => $_SESSION['username'] ?? 'Unknown',
     'full_name' => $_SESSION['full_name'] ?? 'Unknown User',
@@ -18,29 +18,37 @@ $current_user = [
 ];
 
 // Initialize models
-$event = new Event();
-$category = new EventCategory();
+ $event = new Event();
+ $category = new EventCategory();
 
 // Get events with filters
-$category_id = $_GET['category'] ?? null;
-$search = $_GET['search'] ?? null;
-$page = max(1, intval($_GET['page'] ?? 1));
-$limit = 12;
-$offset = ($page - 1) * $limit;
+ $category_id = $_GET['category'] ?? null;
+ $search = $_GET['search'] ?? null;
+ $page = max(1, intval($_GET['page'] ?? 1));
+ $limit = 8; // Ubah dari 12 jadi 8 card per halaman (2 baris × 4 kolom)
+ $offset = ($page - 1) * $limit;
 
 try {
     if ($search) {
         $events = $event->search($search, $category_id);
+        $total_events = count($events); // For search, get all results
     } else {
         $events = $event->getAll($limit, $offset, $category_id);
+        // Get total count for pagination
+        $all_events = $event->getAll(1000, 0, $category_id); // Get all events for count
+        $total_events = count($all_events);
     }
     
     $categories = $category->getAll();
     
+    // Calculate total pages for pagination
+    $total_pages = ceil($total_events / $limit);
+    
 } catch (Exception $e) {
-    $_SESSION['error'] = $e->getMessage();
+    $error = $e->getMessage();
     $events = [];
     $categories = [];
+    $total_pages = 1;
 }
 ?>
 
@@ -49,7 +57,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Events - Sistem Manajemen Event Mahasiswa <!-- Events count: <?php echo count($events); ?> --></title>
+    <title>All Events - Sistem Manajemen Event Mahasiswa</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -66,11 +74,23 @@ try {
             border-radius: 10px;
             margin: 2px 0;
             transition: all 0.3s;
+            text-decoration: none;
+            display: block;
+            padding: 10px 15px;
         }
         .sidebar .nav-link:hover,
         .sidebar .nav-link.active {
             background: rgba(255,255,255,0.1);
             color: white;
+        }
+        .logout-btn {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: #dc3545;
+        }
+        .logout-btn:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
         }
         .main-content {
             padding: 2rem;
@@ -81,10 +101,18 @@ try {
             box-shadow: 0 5px 15px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s;
             overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
         }
         .event-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .event-card .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
         .event-image {
             height: 200px;
@@ -94,6 +122,7 @@ try {
             justify-content: center;
             color: white;
             font-size: 3rem;
+            position: relative;
         }
         .category-badge {
             position: absolute;
@@ -125,12 +154,203 @@ try {
             padding: 3rem;
             color: #6c757d;
         }
-        .col-xl-4 {
-            display: inline-block !important;
-            width: 33.333% !important;
-            vertical-align: top !important;
-            margin-right: 0 !important;
-            margin-bottom: 1rem !important;
+        
+        /* Fix card width consistency */
+        .row.g-4 {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        
+        .row.g-4 > * {
+            display: flex;
+            flex: 0 0 auto; /* Biar width menyesuaikan content */
+            width: 100%; /* Force full width dari parent */
+        }
+        
+        /* Force consistent column widths */
+        .col-lg-4 {
+            flex: 0 0 25% !important; /* Force 25% width */
+            max-width: 25% !important;
+            width: 25% !important;
+        }
+        
+        .col-xl-3 {
+            flex: 0 0 25% !important; /* Force 25% width */
+            max-width: 25% !important;
+            width: 25% !important;
+        }
+        
+        .col-md-6 {
+            flex: 0 0 50% !important; /* Force 50% width */
+            max-width: 50% !important;
+            width: 50% !important;
+        }
+        
+        /* Card content alignment */
+        .event-card {
+            width: 100%; /* Full width dari container */
+            min-height: 480px; /* Tinggi tetap */
+            max-height: 480px; /* Maksimal height */
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .event-card .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem; /* Padding yang konsisten */
+        }
+        
+        .event-card .card-title {
+            font-size: 1rem; /* Font size yang konsisten */
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+            min-height: 2.6rem; /* Minimal height untuk title */
+            display: -webkit-box;
+            -webkit-line-clamp: 2; /* Maksimal 2 baris */
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .event-card .card-text {
+            flex: 1; /* Biar description mengisi sisa space */
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 0.75rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 4; /* Maksimal 4 baris description */
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .event-card .flex-grow-1 {
+            flex-grow: 1;
+            min-height: 80px; /* Minimal height untuk description */
+        }
+        
+        /* Card sections styling */
+        .title-section {
+            margin-bottom: 0.5rem;
+        }
+        
+        .info-section {
+            margin-bottom: 0.5rem;
+        }
+        
+        .description-section {
+            margin-bottom: 0.75rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .meta-section {
+            margin-bottom: 0.5rem;
+        }
+        
+        .button-section {
+            margin-top: auto;
+        }
+        
+        /* Responsive Grid Improvements */
+        @media (max-width: 576px) {
+            .row.g-4 > * {
+                padding: 0.5rem !important;
+            }
+            .event-card .card-body {
+                padding: 1rem !important;
+            }
+            .event-card h6 {
+                font-size: 0.9rem !important;
+            }
+            .event-card p {
+                font-size: 0.8rem !important;
+            }
+            /* Mobile: 1 column - force full width */
+            .col-md-6,
+            .col-lg-4,
+            .col-xl-3 {
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .event-card {
+                min-height: 380px;
+                max-height: 380px;
+            }
+        }
+        
+        @media (min-width: 577px) and (max-width: 768px) {
+            .row.g-4 > * {
+                padding: 0.75rem !important;
+            }
+            /* Tablet: 2 columns - force consistent width */
+            .col-md-6,
+            .col-lg-4,
+            .col-xl-3 {
+                flex: 0 0 50% !important;
+                max-width: 50% !important;
+                width: 50% !important;
+            }
+            .event-card {
+                min-height: 420px;
+                max-height: 420px;
+            }
+        }
+        
+        @media (min-width: 769px) and (max-width: 992px) {
+            .row.g-4 > * {
+                padding: 1rem !important;
+            }
+            /* Small Desktop: 2 columns - force consistent width */
+            .col-lg-4,
+            .col-xl-3 {
+                flex: 0 0 50% !important;
+                max-width: 50% !important;
+                width: 50% !important;
+            }
+            .col-md-6 {
+                flex: 0 0 50% !important;
+                max-width: 50% !important;
+                width: 50% !important;
+            }
+        }
+        
+        @media (min-width: 993px) and (max-width: 1200px) {
+            /* Medium Desktop: 3 columns - force consistent width */
+            .col-lg-4,
+            .col-xl-3 {
+                flex: 0 0 33.333333% !important;
+                max-width: 33.333333% !important;
+                width: 33.333333% !important;
+            }
+            .col-md-6 {
+                flex: 0 0 33.333333% !important;
+                max-width: 33.333333% !important;
+                width: 33.333333% !important;
+            }
+        }
+        
+        @media (min-width: 1201px) {
+            /* Large Desktop: 4 columns - force consistent width */
+            .col-xl-3 {
+                flex: 0 0 25% !important;
+                max-width: 25% !important;
+                width: 25% !important;
+            }
+            .col-lg-4 {
+                flex: 0 0 25% !important;
+                max-width: 25% !important;
+                width: 25% !important;
+            }
+            .col-md-6 {
+                flex: 0 0 25% !important;
+                max-width: 25% !important;
+                width: 25% !important;
+            }
         }
     </style>
 </head>
@@ -159,7 +379,7 @@ try {
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-user-calendar me-2"></i>My Events
+                                <i class="fas fa-list me-2"></i>My Events
                             </a>
                         </li>
                         <?php if ($current_user['role'] === 'admin'): ?>
@@ -190,7 +410,7 @@ try {
                             </a>
                         </li>
                         <li class="nav-item mt-3">
-                            <a class="nav-link text-danger" href="auth.php?action=logout">
+                            <a class="nav-link logout-btn" href="auth.php?action=logout">
                                 <i class="fas fa-sign-out-alt me-2"></i>Logout
                             </a>
                         </li>
@@ -265,7 +485,7 @@ try {
                 </div>
 
                 <!-- Events Grid -->
-                <div class="row">
+                <div class="row g-4">
                     <?php if (empty($events)): ?>
                         <div class="col-12">
                             <div class="no-events">
@@ -281,8 +501,8 @@ try {
                         </div>
                     <?php else: ?>
                         <?php foreach ($events as $event): ?>
-                            <div class="col-lg-6 col-xl-4 mb-4">
-                                <div class="card event-card">
+                            <div class="col-lg-4 col-xl-3 col-md-6 mb-4">
+                                <div class="card event-card h-100">
                                     <div class="event-image position-relative">
                                         <i class="fas fa-calendar-alt"></i>
                                         <?php if ($event['status'] !== 'published'): ?>
@@ -295,31 +515,40 @@ try {
                                         </span>
                                     </div>
                                     <div class="card-body d-flex flex-column">
-                                        <h6 class="card-title text-truncate"><?= htmlspecialchars($event['title'] ?? 'Untitled Event') ?></h6>
-                                        <p class="card-text text-muted small mb-2">
-                                            <i class="fas fa-map-marker-alt me-1"></i><?= htmlspecialchars($event['location'] ?? 'Location TBD') ?>
-                                        </p>
-                                        <p class="card-text flex-grow-1">
-                                            <?= strlen($event['description'] ?? '') > 120 ? substr($event['description'], 0, 120) . '...' : ($event['description'] ?? 'No description available') ?>
-                                        </p>
-                                        <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <small class="text-muted">
-                                                <i class="fas fa-users me-1"></i><?= $event['participant_count'] ?? 0 ?> / <?= $event['max_participants'] ?? '∞' ?>
-                                            </small>
-                                            <small class="text-muted">
-                                                <i class="fas fa-clock me-1"></i><?= date('M d, H:i', strtotime($event['start_date'] ?? 'now')) ?>
-                                            </small>
+                                        <div class="title-section">
+                                            <h6 class="card-title"><?= htmlspecialchars($event['title'] ?? 'Untitled Event') ?></h6>
                                         </div>
-                                    </div>
-                                        <div class="d-flex gap-2">
-                                            <a href="event-view.php?id=<?= $event['id'] ?? '' ?>" class="btn btn-primary btn-sm flex-fill">
-                                                <i class="fas fa-eye me-1"></i>View
-                                            </a>
-                                            <?php if ($current_user['role'] === 'admin'): ?>
-                                            <a href="event-edit.php?id=<?= $event['id'] ?? '' ?>" class="btn btn-outline-warning btn-sm">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <?php endif; ?>
+                                        <div class="info-section">
+                                            <p class="card-text text-muted small mb-2">
+                                                <i class="fas fa-map-marker-alt me-1"></i><?= htmlspecialchars($event['location'] ?? 'Location TBD') ?>
+                                            </p>
+                                        </div>
+                                        <div class="description-section flex-grow-1">
+                                            <p class="card-text">
+                                                <?= strlen($event['description'] ?? '') > 150 ? substr($event['description'], 0, 150) . '...' : ($event['description'] ?? 'No description available') ?>
+                                            </p>
+                                        </div>
+                                        <div class="meta-section mb-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <small class="text-muted">
+                                                    <i class="fas fa-users me-1"></i><?= $event['participant_count'] ?? 0 ?> / <?= $event['max_participants'] ?? '∞' ?>
+                                                </small>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-clock me-1"></i><?= date('M d, H:i', strtotime($event['start_date'] ?? 'now')) ?>
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="button-section mt-auto">
+                                            <div class="d-flex gap-2">
+                                                <a href="event-view.php?id=<?= $event['id'] ?? '' ?>" class="btn btn-primary btn-sm flex-fill">
+                                                    <i class="fas fa-eye me-1"></i>View
+                                                </a>
+                                                <?php if ($current_user['role'] === 'admin'): ?>
+                                                <a href="event-edit.php?id=<?= $event['id'] ?? '' ?>" class="btn btn-outline-warning btn-sm">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <?php endif; ?>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -329,24 +558,66 @@ try {
                 </div>
 
                 <!-- Pagination -->
-                <?php if (!$search && !empty($events) && count($events) >= $limit): ?>
+                <?php if ($total_pages > 1): ?>
                     <nav aria-label="Events pagination" class="mt-4">
                         <ul class="pagination justify-content-center">
                             <?php if ($page > 1): ?>
                                 <li class="page-item">
-                                    <a class="page-link" href="?page=<?= $page - 1 ?><?= $category_id ? "&category=$category_id" : '' ?>">Previous</a>
+                                    <a class="page-link" href="?page=<?= $page - 1 ?><?= $category_id ? "&category=$category_id" : '' ?><?= $search ? "&search=" . urlencode($search) : '' ?>">Previous</a>
                                 </li>
                             <?php endif; ?>
                             
-                            <li class="page-item active">
-                                <span class="page-link"><?= $page ?></span>
-                            </li>
+                            <?php 
+                            // Show page numbers
+                            $start_page = max(1, $page - 2);
+                            $end_page = min($total_pages, $page + 2);
                             
-                            <li class="page-item">
-                                <a class="page-link" href="?page=<?= $page + 1 ?><?= $category_id ? "&category=$category_id" : '' ?>">Next</a>
-                            </li>
+                            if ($start_page > 1): ?>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1<?= $category_id ? "&category=$category_id" : '' ?><?= $search ? "&search=" . urlencode($search) : '' ?>">1</a>
+                                </li>
+                                <?php if ($start_page > 2): ?>
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            
+                            <?php for ($i = $start_page; $i <= $end_page; $i++): ?>
+                                <li class="page-item <?= ($i == $page) ? 'active' : '' ?>">
+                                    <?php if ($i == $page): ?>
+                                        <span class="page-link"><?= $i ?></span>
+                                    <?php else: ?>
+                                        <a class="page-link" href="?page=<?= $i ?><?= $category_id ? "&category=$category_id" : '' ?><?= $search ? "&search=" . urlencode($search) : '' ?>"><?= $i ?></a>
+                                    <?php endif; ?>
+                                </li>
+                            <?php endfor; ?>
+                            
+                            <?php if ($end_page < $total_pages): ?>
+                                <?php if ($end_page < $total_pages - 1): ?>
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                <?php endif; ?>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=<?= $total_pages ?><?= $category_id ? "&category=$category_id" : '' ?><?= $search ? "&search=" . urlencode($search) : '' ?>"><?= $total_pages ?></a>
+                                </li>
+                            <?php endif; ?>
+                            
+                            <?php if ($page < $total_pages): ?>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=<?= $page + 1 ?><?= $category_id ? "&category=$category_id" : '' ?><?= $search ? "&search=" . urlencode($search) : '' ?>">Next</a>
+                                </li>
+                            <?php endif; ?>
                         </ul>
                     </nav>
+                    
+                    <!-- Page info -->
+                    <div class="text-center mt-2">
+                        <small class="text-muted">
+                            Showing <?= count($events) ?> of <?= $total_events ?> events - Page <?= $page ?> of <?= $total_pages ?>
+                        </small>
+                    </div>
                 <?php endif; ?>
             </main>
         </div>

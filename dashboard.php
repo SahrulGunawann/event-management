@@ -187,7 +187,7 @@ try {
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-user-calendar me-2"></i>My Events
+                                <i class="fas fa-list me-2"></i>My Events
                                 <?php if ($my_registered_count > 0): ?>
                                     <span class="badge bg-danger ms-2"><?= $my_registered_count ?></span>
                                 <?php endif; ?>

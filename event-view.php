@@ -109,6 +109,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: rgba(255,255,255,0.1);
             color: white;
         }
+        .logout-btn {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: #dc3545;
+        }
+        .logout-btn:hover {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
         .main-content {
             padding: 2rem;
         }
@@ -175,7 +184,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-user-calendar me-2"></i>My Events
+                                <i class="fas fa-list me-2"></i>My Events
                             </a>
                         </li>
                         <?php if ($current_user['role'] === 'admin'): ?>
@@ -201,7 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </a>
                         </li>
                         <li class="nav-item mt-3">
-                            <a class="nav-link text-danger" href="auth.php?action=logout">
+                            <a class="nav-link logout-btn" href="auth.php?action=logout">
                                 <i class="fas fa-sign-out-alt me-2"></i>Logout
                             </a>
                         </li>
