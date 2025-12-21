@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1mainInitializeEncryptionSpecResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1mainInitializeEncryptionSpecResponse::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1mainInitializeEncryptionSpecResponse');

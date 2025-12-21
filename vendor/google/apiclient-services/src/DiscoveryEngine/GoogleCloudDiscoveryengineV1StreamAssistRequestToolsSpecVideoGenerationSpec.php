@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DiscoveryEngine;
+
+class GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecVideoGenerationSpec extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecVideoGenerationSpec::class, 'Google_Service_DiscoveryEngine_GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecVideoGenerationSpec');

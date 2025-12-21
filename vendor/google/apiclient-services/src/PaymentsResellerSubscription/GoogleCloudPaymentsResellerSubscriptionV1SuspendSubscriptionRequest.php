@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\PaymentsResellerSubscription;
+
+class GoogleCloudPaymentsResellerSubscriptionV1SuspendSubscriptionRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudPaymentsResellerSubscriptionV1SuspendSubscriptionRequest::class, 'Google_Service_PaymentsResellerSubscription_GoogleCloudPaymentsResellerSubscriptionV1SuspendSubscriptionRequest');

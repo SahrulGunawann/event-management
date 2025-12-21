@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\RecaptchaEnterprise;
+
+class GoogleCloudRecaptchaenterpriseV1FirewallActionIncludeRecaptchaScriptAction extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudRecaptchaenterpriseV1FirewallActionIncludeRecaptchaScriptAction::class, 'Google_Service_RecaptchaEnterprise_GoogleCloudRecaptchaenterpriseV1FirewallActionIncludeRecaptchaScriptAction');

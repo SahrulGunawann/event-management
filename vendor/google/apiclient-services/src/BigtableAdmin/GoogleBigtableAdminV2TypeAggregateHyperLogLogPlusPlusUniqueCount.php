@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\BigtableAdmin;
+
+class GoogleBigtableAdminV2TypeAggregateHyperLogLogPlusPlusUniqueCount extends \Google\Model
+{
+}
+
+
+class_alias(GoogleBigtableAdminV2TypeAggregateHyperLogLogPlusPlusUniqueCount::class, 'Google_Service_BigtableAdmin_GoogleBigtableAdminV2TypeAggregateHyperLogLogPlusPlusUniqueCount');

@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\PaymentsResellerSubscription;
+
+class GoogleCloudPaymentsResellerSubscriptionV1UndoCancelSubscriptionRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudPaymentsResellerSubscriptionV1UndoCancelSubscriptionRequest::class, 'Google_Service_PaymentsResellerSubscription_GoogleCloudPaymentsResellerSubscriptionV1UndoCancelSubscriptionRequest');

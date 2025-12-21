@@ -1,9 +1,12 @@
 <?php
-// Simple register handler dengan flow yang benar
-session_start();
-require_once 'config.php';
 
-// Handle POST request
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = sanitize($_POST['username'] ?? '');
     $email = sanitize($_POST['email'] ?? '');
@@ -12,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $full_name = sanitize($_POST['full_name'] ?? '');
     $phone = sanitize($_POST['phone'] ?? '');
     
-    // Validation
+    
     $errors = [];
     
     if (empty($username)) {
@@ -28,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($password)) {
         $errors[] = "Password is required";
     } elseif (strlen($password) < 6) {
-        $errors[] = "Password must be at least 6 characters";
+        $errors[] = "Password harus terdiri dari minimal 6 karakter";
     }
     
     if ($password !== $confirm_password) {
@@ -39,27 +42,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Full name is required";
     }
     
+    
+    if (!empty($phone) && !preg_match('/^[0-9]+$/', $phone)) {
+        $errors[] = "Nomor telepon hanya boleh berisi angka (0-9) tanpa huruf";
+    }
+    
     if (empty($errors)) {
         try {
             $db = getDBConnection();
             
-            // Check if user already exists
+            
             $stmt = $db->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
             $stmt->execute([$username, $email]);
             
             if ($stmt->fetch()) {
                 $errors[] = "Username or email already exists";
             } else {
-                // Hash password
+                
                 $password_hash = password_hash($password, PASSWORD_DEFAULT);
                 
-                // Insert user
+                
                 $stmt = $db->prepare("INSERT INTO users (username, email, password_hash, full_name, phone) VALUES (?, ?, ?, ?, ?)");
                 $stmt->execute([$username, $email, $password_hash, $full_name, $phone]);
                 
-                // Set success message dan redirect ke login
+                
                 $_SESSION['success'] = "Account created successfully! Please login with your new credentials.";
-                header("Location: login.php");
+                redirect('login.php');
                 exit();
             }
             
@@ -77,10 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Sistem Manajemen Event Mahasiswa</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f8f9fa;
             min-height: 100vh;
             padding: 2rem 0;
         }
@@ -94,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin: 0 auto;
         }
         .register-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
             color: white;
             padding: 2rem;
             text-align: center;
@@ -103,17 +112,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 2rem;
         }
         .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            border-color: #2b6cb0;
+            box-shadow: 0 0 0 0.2rem rgba(43, 108, 176, 0.25);
         }
         .btn-register {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
             border: none;
             padding: 12px;
             font-weight: 600;
         }
         .btn-register:hover {
-            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            background: linear-gradient(135deg, #1e5a8e 0%, #3b82f6 100%);
         }
         .alert {
             border-radius: 10px;
@@ -125,6 +134,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-radius: 10px;
             margin-bottom: 1rem;
             border: 1px solid #c3e6cb;
+        }
+        /* Mobile responsive */
+        @media (max-width: 576px) {
+            body {
+                padding: 1rem 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .container {
+                padding: 0;
+            }
+            .register-container {
+                margin: 0 auto;
+                max-width: calc(100% - 1rem);
+            }
+            .register-header {
+                padding: 1.5rem 1rem;
+            }
+            .register-header h3 {
+                font-size: 1.25rem;
+            }
+            .register-header p {
+                font-size: 0.9rem;
+            }
+            .register-header i {
+                font-size: 2rem !important;
+            }
+            .register-body {
+                padding: 1.25rem;
+            }
+            .form-label {
+                font-size: 0.9rem;
+            }
+            .input-group-text {
+                padding: 0.5rem 0.75rem;
+            }
+            .btn-register {
+                padding: 10px;
+                font-size: 0.95rem;
+            }
+            /* Stack form columns on mobile */
+            .row .col-md-6 {
+                margin-bottom: 1rem !important;
+            }
+            .alert ul {
+                padding-left: 1.25rem;
+            }
         }
     </style>
 </head>
@@ -186,7 +243,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label for="phone" class="form-label">Nomor Telepon</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                            <input type="tel" class="form-control" id="phone" name="phone" value="<?= htmlspecialchars($phone ?? '') ?>">
+                            <input type="tel" class="form-control" id="phone" name="phone" pattern="[0-9]+" inputmode="numeric" title="Masukkan nomor telepon menggunakan angka saja (0-9)" value="<?= htmlspecialchars($phone ?? '') ?>">
                         </div>
                     </div>
                     
@@ -244,6 +301,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 this.setCustomValidity('');
             }
         });
+
+        // Input telepon: pesan validitas khusus untuk input non-digit
+        const phoneInput = document.getElementById('phone');
+        if (phoneInput) {
+            phoneInput.addEventListener('input', function() {
+                const val = this.value;
+                if (val && !/^[0-9]*$/.test(val)) {
+                    this.setCustomValidity('Nomor telepon hanya boleh berisi angka (0-9) tanpa huruf');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+        }
     </script>
 </body>
 </html>

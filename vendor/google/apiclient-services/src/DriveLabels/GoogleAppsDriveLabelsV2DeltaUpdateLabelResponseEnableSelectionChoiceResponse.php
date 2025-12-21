@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DriveLabels;
+
+class GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseEnableSelectionChoiceResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseEnableSelectionChoiceResponse::class, 'Google_Service_DriveLabels_GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseEnableSelectionChoiceResponse');

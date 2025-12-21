@@ -1,0 +1,37 @@
+<?php
+
+
+namespace Google\Service\OracleDatabase;
+
+class ListEntitlementsResponse extends \Google\Collection
+{
+  protected $collection_key = 'entitlements';
+  protected $entitlementsType = Entitlement::class;
+  protected $entitlementsDataType = 'array';
+  
+  public $nextPageToken;
+
+  
+  public function setEntitlements($entitlements)
+  {
+    $this->entitlements = $entitlements;
+  }
+  
+  public function getEntitlements()
+  {
+    return $this->entitlements;
+  }
+  
+  public function setNextPageToken($nextPageToken)
+  {
+    $this->nextPageToken = $nextPageToken;
+  }
+  
+  public function getNextPageToken()
+  {
+    return $this->nextPageToken;
+  }
+}
+
+
+class_alias(ListEntitlementsResponse::class, 'Google_Service_OracleDatabase_ListEntitlementsResponse');

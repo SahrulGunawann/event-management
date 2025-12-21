@@ -1,0 +1,61 @@
+<?php
+
+
+namespace Google\Service\CloudDeploy;
+
+class CanaryDeployment extends \Google\Collection
+{
+  protected $collection_key = 'percentages';
+  
+  public $percentages;
+  protected $postdeployType = Postdeploy::class;
+  protected $postdeployDataType = '';
+  protected $predeployType = Predeploy::class;
+  protected $predeployDataType = '';
+  
+  public $verify;
+
+  
+  public function setPercentages($percentages)
+  {
+    $this->percentages = $percentages;
+  }
+  
+  public function getPercentages()
+  {
+    return $this->percentages;
+  }
+  
+  public function setPostdeploy(Postdeploy $postdeploy)
+  {
+    $this->postdeploy = $postdeploy;
+  }
+  
+  public function getPostdeploy()
+  {
+    return $this->postdeploy;
+  }
+  
+  public function setPredeploy(Predeploy $predeploy)
+  {
+    $this->predeploy = $predeploy;
+  }
+  
+  public function getPredeploy()
+  {
+    return $this->predeploy;
+  }
+  
+  public function setVerify($verify)
+  {
+    $this->verify = $verify;
+  }
+  
+  public function getVerify()
+  {
+    return $this->verify;
+  }
+}
+
+
+class_alias(CanaryDeployment::class, 'Google_Service_CloudDeploy_CanaryDeployment');

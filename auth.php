@@ -1,6 +1,10 @@
 <?php
-session_start();
-require_once 'config.php';
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/services/NotificationService.php';
 
 class Auth {
     private $db;
@@ -11,7 +15,6 @@ class Auth {
     
     public function register($username, $email, $password, $full_name, $phone = null) {
         try {
-            // Check if user already exists
             $stmt = $this->db->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
             $stmt->execute([$username, $email]);
             
@@ -19,16 +22,13 @@ class Auth {
                 return ['success' => false, 'message' => 'Username or email already exists'];
             }
             
-            // Hash password
             $password_hash = password_hash($password, PASSWORD_DEFAULT);
             
-            // Insert user
             $stmt = $this->db->prepare("INSERT INTO users (username, email, password_hash, full_name, phone) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute([$username, $email, $password_hash, $full_name, $phone]);
             
             $user_id = $this->db->lastInsertId();
             
-            // Log in the user
             $_SESSION['user_id'] = $user_id;
             $_SESSION['username'] = $username;
             $_SESSION['full_name'] = $full_name;
@@ -99,7 +99,6 @@ class Auth {
     }
 }
 
-// Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $auth = new Auth();
     
@@ -146,7 +145,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Handle logout GET request
 if (isset($_GET['action']) && $_GET['action'] === 'logout') {
     $auth = new Auth();
     $auth->logout();

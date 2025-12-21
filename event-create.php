@@ -1,7 +1,10 @@
 <?php
-session_start();
-require_once 'config.php';
-require_once 'models/Event.php';
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/models/Event.php';
 
 requireLogin();
 
@@ -15,31 +18,51 @@ $category = new EventCategory();
 
 $categories = $category->getAll();
 
-// Handle form submission
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
-        $data = [
-            'title' => sanitize($_POST['title']),
-            'description' => $_POST['description'],
-            'category_id' => $_POST['category_id'],
-            'organizer_id' => $_SESSION['user_id'],
-            'location' => sanitize($_POST['location']),
-            'max_participants' => !empty($_POST['max_participants']) ? intval($_POST['max_participants']) : null,
-            'start_date' => str_replace('T', ' ', $_POST['start_date']),
-            'end_date' => str_replace('T', ' ', $_POST['end_date']),
-            'registration_deadline' => str_replace('T', ' ', $_POST['registration_deadline']),
-            'image' => sanitize($_POST['image'] ?? ''),
-            'status' => $_POST['status'],
-            'event_type' => $_POST['event_type'],
-            'meeting_link' => sanitize($_POST['meeting_link'] ?? '')
-        ];
-        
-        $event_id = $event->create($data);
-        $_SESSION['success'] = "Event created successfully!";
-        redirect("event-view.php?id=$event_id");
-        
-    } catch (Exception $e) {
-        $error = $e->getMessage();
+    $csrf = $_POST['csrf_token'] ?? '';
+    if (!verifyCSRFToken($csrf)) {
+        $error = 'Invalid CSRF token. Please reload the page and try again.';
+    } else {
+        try {
+            error_log('=== Event creation started by user ' . $_SESSION['user_id']);
+            $data = [
+                'title' => sanitize($_POST['title']),
+                'description' => $_POST['description'],
+                'category_id' => $_POST['category_id'],
+                'organizer_id' => $_SESSION['user_id'],
+                'location' => sanitize($_POST['location']),
+                'max_participants' => !empty($_POST['max_participants']) ? intval($_POST['max_participants']) : null,
+                'start_date' => str_replace('T', ' ', $_POST['start_date']),
+                'end_date' => str_replace('T', ' ', $_POST['end_date']),
+                'registration_deadline' => str_replace('T', ' ', $_POST['registration_deadline']),
+                'image' => sanitize($_POST['image'] ?? ''),
+                'status' => $_POST['status'],
+                'event_type' => $_POST['event_type'],
+                'meeting_link' => sanitize($_POST['meeting_link'] ?? '')
+            ];
+
+            $event_id = $event->create($data);
+            error_log('Event ' . $event_id . ' created. Scheduling background broadcast...');
+
+            try {
+                $bgScript = __DIR__ . '/scripts/broadcast_event.php';
+                $cmd = 'php ' . escapeshellarg($bgScript) . ' ' . escapeshellarg($event_id);
+                if (strtoupper(substr(PHP_OS,0,3)) === 'WIN') {
+                    pclose(popen('start /B ' . $cmd, 'r'));
+                } else {
+                    exec($cmd . ' > /dev/null 2>&1 &');
+                }
+            } catch (Exception $e) {
+                error_log('Failed to spawn broadcast job: ' . $e->getMessage());
+            }
+
+            $_SESSION['success'] = "Event created successfully!";
+            redirect('event-view.php?id=' . $event_id);
+
+        } catch (Exception $e) {
+            $error = $e->getMessage();
+        }
     }
 }
 ?>
@@ -51,29 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Event - Sistem Manajemen Event Mahasiswa</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
             background: #f8f9fa;
-        }
-        .sidebar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            border-radius: 10px;
-            margin: 2px 0;
-            transition: all 0.3s;
-            text-decoration: none;
-            display: block;
-            padding: 10px 15px;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.1);
-            color: white;
         }
         .logout-btn {
             background: rgba(220, 53, 69, 0.1);
@@ -94,81 +99,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 2rem;
         }
         .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            border-color: #2b6cb0;
+            box-shadow: 0 0 0 0.25rem rgba(43, 108, 176, 0.25);
         }
         .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
             border: none;
         }
         .btn-primary:hover {
-            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            background: linear-gradient(135deg, #1e5a8e 0%, #3b82f6 100%);
+        }
+        @media (max-width: 767px) {
+            .quick-tips-col {
+                display: none;
+            }
         }
     </style>
 </head>
 <body>
+    <?php include __DIR__ . '/partials/navbar.php'; ?>
+    
     <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-calendar-alt fa-3x mb-3"></i>
-                        <h5>Event Management</h5>
-                        <small class="text-white-50">Welcome, <?= $_SESSION['full_name'] ?></small>
-                    </div>
-                    
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link" href="dashboard.php">
-                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="events.php">
-                                <i class="fas fa-calendar me-2"></i>All Events
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-list me-2"></i>My Events
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="event-create.php">
-                                <i class="fas fa-plus-circle me-2"></i>Create Event
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="analytics.php">
-                                <i class="fas fa-chart-bar me-2"></i>Analytics
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="notifications.php">
-                                <i class="fas fa-bell me-2"></i>Notifications
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user me-2"></i>Profile
-                            </a>
-                        </li>
-                        <li class="nav-item mt-3">
-                            <a class="nav-link logout-btn" href="auth.php?action=logout">
-                                <i class="fas fa-sign-out-alt me-2"></i>Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-
-            <!-- Main Content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">Create New Event</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
+        <main class="main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Create New Event</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
                             <a href="events.php" class="btn btn-outline-secondary">
                                 <i class="fas fa-arrow-left me-1"></i>Back to Events
                             </a>
@@ -185,9 +141,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="form-container">
                     <form method="POST" action="">
+                        <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
                         <div class="row">
                             <div class="col-md-8">
-                                <!-- Basic Information -->
                                 <h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>Basic Information</h5>
                                 
                                 <div class="mb-3">
@@ -220,7 +176,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <textarea class="form-control" id="description" name="description" rows="5" required></textarea>
                                 </div>
 
-                                <!-- Location & Schedule -->
                                 <h5 class="mb-3 mt-4"><i class="fas fa-map-marked-alt me-2"></i>Location & Schedule</h5>
                                 
                                 <div class="mb-3">
@@ -249,7 +204,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     </div>
                                 </div>
 
-                                <!-- Additional Settings -->
                                 <h5 class="mb-3 mt-4"><i class="fas fa-cog me-2"></i>Additional Settings</h5>
                                 
                                 <div class="row">
@@ -283,37 +237,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 </div>
                             </div>
 
-                            <div class="col-md-4">
-                                <!-- Quick Tips -->
+                            <div class="col-md-4 quick-tips-col">
                                 <div class="card border-info">
                                     <div class="card-header bg-info text-white">
                                         <i class="fas fa-lightbulb me-2"></i>Quick Tips
                                     </div>
                                     <div class="card-body">
-                                        <h6>Event Title</h6>
-                                        <p class="small text-muted">Make it catchy and descriptive. Include key information about what participants can expect.</p>
-                                        
-                                        <h6>Description</h6>
-                                        <p class="small text-muted">Provide detailed information about the event, agenda, speakers, and what participants will learn.</p>
-                                        
-                                        <h6>Location</h6>
-                                        <p class="small text-muted">Be specific with the address. For online events, provide the platform and meeting link.</p>
-                                        
-                                        <h6>Timing</h6>
-                                        <p class="small text-muted">Choose dates and times that work best for your target audience.</p>
+                                            <h6>Judul Acara</h6>
+                                            <p class="small text-muted">Buat judul yang menarik dan deskriptif. Sertakan informasi penting tentang apa yang dapat peserta harapkan.</p>
+
+                                            <h6>Deskripsi</h6>
+                                            <p class="small text-muted">Berikan informasi rinci tentang acara, agenda, pembicara, dan apa yang akan dipelajari peserta.</p>
+
+                                            <h6>Lokasi</h6>
+                                            <p class="small text-muted">Tuliskan alamat lengkap. Untuk acara online, sertakan platform dan tautan pertemuan.</p>
+
+                                            <h6>Waktu</h6>
+                                            <p class="small text-muted">Pilih tanggal dan waktu yang sesuai untuk audiens target Anda.</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </form>
                 </div>
-            </main>
-        </div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Show/hide meeting link based on event type
         document.getElementById('event_type').addEventListener('change', function() {
             const meetingLinkGroup = document.getElementById('meeting_link_group');
             const location = document.getElementById('location');
@@ -334,16 +285,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
 
-        // Set minimum date to today
         const today = new Date().toISOString().slice(0, 16);
         document.getElementById('start_date').min = today;
         document.getElementById('end_date').min = today;
         document.getElementById('registration_deadline').min = today;
 
-        // Ensure end date is after start date
         document.getElementById('start_date').addEventListener('change', function() {
             document.getElementById('end_date').min = this.value;
         });
     </script>
+    
+    <?php include __DIR__ . '/partials/footer.php'; ?>
 </body>
 </html>

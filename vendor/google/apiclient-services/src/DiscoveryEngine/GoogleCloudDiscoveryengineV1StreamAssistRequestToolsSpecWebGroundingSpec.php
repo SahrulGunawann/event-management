@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DiscoveryEngine;
+
+class GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecWebGroundingSpec extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecWebGroundingSpec::class, 'Google_Service_DiscoveryEngine_GoogleCloudDiscoveryengineV1StreamAssistRequestToolsSpecWebGroundingSpec');

@@ -1,0 +1,12 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights\Resource;
+
+
+class ProjectsLocationsAuthorizedViewSetAuthorizedViewsConversations extends \Google\Service\Resource
+{
+}
+
+
+class_alias(ProjectsLocationsAuthorizedViewSetAuthorizedViewsConversations::class, 'Google_Service_Contactcenterinsights_Resource_ProjectsLocationsAuthorizedViewSetAuthorizedViewsConversations');

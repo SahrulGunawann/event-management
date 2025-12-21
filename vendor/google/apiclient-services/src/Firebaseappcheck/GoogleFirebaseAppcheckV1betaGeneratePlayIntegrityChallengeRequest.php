@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Firebaseappcheck;
+
+class GoogleFirebaseAppcheckV1betaGeneratePlayIntegrityChallengeRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleFirebaseAppcheckV1betaGeneratePlayIntegrityChallengeRequest::class, 'Google_Service_Firebaseappcheck_GoogleFirebaseAppcheckV1betaGeneratePlayIntegrityChallengeRequest');

@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1mainBulkDownloadFeedbackLabelsResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1mainBulkDownloadFeedbackLabelsResponse::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1mainBulkDownloadFeedbackLabelsResponse');

@@ -1,0 +1,21 @@
+<?php
+
+
+namespace Google\Service\Logging\Resource;
+
+use Google\Service\Logging\ListRecentQueriesResponse;
+
+
+class FoldersLocationsRecentQueries extends \Google\Service\Resource
+{
+  
+  public function listFoldersLocationsRecentQueries($parent, $optParams = [])
+  {
+    $params = ['parent' => $parent];
+    $params = array_merge($params, $optParams);
+    return $this->call('list', [$params], ListRecentQueriesResponse::class);
+  }
+}
+
+
+class_alias(FoldersLocationsRecentQueries::class, 'Google_Service_Logging_Resource_FoldersLocationsRecentQueries');

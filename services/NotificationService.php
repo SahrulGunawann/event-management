@@ -1,347 +1,235 @@
 <?php
-require_once 'config.php';
-
+/**
+ * Minimal NotificationService implementation to satisfy app usage.
+ * Provides push subscription storage and basic notification CRUD.
+ */
 class NotificationService {
     private $db;
-    private $emailConfig;
-    
-    public function __construct() {
-        $this->db = getDBConnection();
-        $this->emailConfig = Config::get('email');
+    private $emailEnabled;
+
+    public function __construct($db = null) {
+        $this->db = $db ?: getDBConnection();
+        $this->emailEnabled = $this->getSMTPConfig() !== null;
     }
-    
-    public function createNotification($userId, $title, $message, $type = 'reminder', $eventId = null, $sendVia = 'both') {
-        try {
-            // Insert notification into database
-            $sql = "INSERT INTO notifications (user_id, title, message, type, related_event_id, sent_via, status) 
-                    VALUES (?, ?, ?, ?, ?, ?, 'pending')";
-            
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute([$userId, $title, $message, $type, $eventId, $sendVia]);
-            
-            $notificationId = $this->db->lastInsertId();
-            
-            // Send notification based on preferred method
-            $this->sendNotification($notificationId, $userId, $title, $message, $sendVia);
-            
-            return $notificationId;
-            
-        } catch (Exception $e) {
-            throw new Exception("Error creating notification: " . $e->getMessage());
+
+    public function savePushSubscription($userId, array $sub) {
+        if (empty($sub['endpoint'])) {
+            throw new Exception('Invalid subscription payload');
         }
+        $endpoint = $sub['endpoint'];
+        $p256dh = $sub['keys']['p256dh'] ?? ($sub['p256dh'] ?? '');
+        $auth = $sub['keys']['auth'] ?? ($sub['auth'] ?? '');
+
+        $sql = "INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
+                VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE p256dh_key = VALUES(p256dh_key), auth_key = VALUES(auth_key)";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([$userId, $endpoint, $p256dh, $auth]);
     }
-    
-    public function sendEventReminder($eventId, $hoursBefore = 24) {
-        try {
-            // Get event details
-            $stmt = $this->db->prepare("
-                SELECT e.*, ec.name as category_name, u.email, u.full_name, u.username
-                FROM events e
-                LEFT JOIN event_categories ec ON e.category_id = ec.id
-                LEFT JOIN event_participants ep ON e.id = ep.event_id
-                LEFT JOIN users u ON ep.user_id = u.id
-                WHERE e.id = ? AND e.status = 'published' AND ep.status = 'registered'
-            ");
-            $stmt->execute([$eventId]);
-            $participants = $stmt->fetchAll();
-            
-            if (empty($participants)) {
-                return 0; // No participants to notify
-            }
-            
-            $event = $participants[0];
-            $sentCount = 0;
-            
-            foreach ($participants as $participant) {
-                $title = "Event Reminder: {$event['title']}";
-                $message = "Hi {$participant['full_name']},\n\n" .
-                          "This is a reminder that you are registered for the following event:\n\n" .
-                          "Event: {$event['title']}\n" .
-                          "Date: " . formatDate($event['start_date']) . "\n" .
-                          "Location: {$event['location']}\n\n" .
-                          "We look forward to seeing you there!\n\n" .
-                          "Best regards,\nEvent Management Team";
-                
-                try {
-                    $this->createNotification(
-                        $participant['id'],
-                        $title,
-                        $message,
-                        'reminder',
-                        $eventId,
-                        'both'
-                    );
-                    $sentCount++;
-                } catch (Exception $e) {
-                    error_log("Failed to send reminder to user {$participant['id']}: " . $e->getMessage());
-                }
-            }
-            
-            return $sentCount;
-            
-        } catch (Exception $e) {
-            throw new Exception("Error sending event reminder: " . $e->getMessage());
+
+    public function deletePushSubscription($userId, $endpoint) {
+        $stmt = $this->db->prepare('DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?');
+        $stmt->execute([$userId, $endpoint]);
+        return $stmt->rowCount();
+    }
+
+    public function getUserNotifications($userId, $limit = 50, $includeRead = false) {
+        $sql = 'SELECT * FROM notifications WHERE user_id = ?';
+        if (!$includeRead) {
+            $sql .= ' AND is_read = 0';
         }
+        $sql .= ' ORDER BY created_at DESC LIMIT ' . intval($limit);
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
-    
-    public function sendEventUpdate($eventId, $updateMessage) {
-        try {
-            // Get event details and participants
-            $stmt = $this->db->prepare("
-                SELECT e.*, ec.name as category_name, u.email, u.full_name, u.username
-                FROM events e
-                LEFT JOIN event_categories ec ON e.category_id = ec.id
-                LEFT JOIN event_participants ep ON e.id = ep.event_id
-                LEFT JOIN users u ON ep.user_id = u.id
-                WHERE e.id = ? AND ep.status != 'cancelled'
-            ");
-            $stmt->execute([$eventId]);
-            $participants = $stmt->fetchAll();
-            
-            if (empty($participants)) {
-                return 0;
-            }
-            
-            $event = $participants[0];
-            $sentCount = 0;
-            
-            foreach ($participants as $participant) {
-                $title = "Event Update: {$event['title']}";
-                $message = "Hi {$participant['full_name']},\n\n" .
-                          "There is an update for the event you're registered for:\n\n" .
-                          "Event: {$event['title']}\n" .
-                          "Update: $updateMessage\n\n" .
-                          "If you have any questions, please contact us.\n\n" .
-                          "Best regards,\nEvent Management Team";
-                
-                try {
-                    $this->createNotification(
-                        $participant['id'],
-                        $title,
-                        $message,
-                        'update',
-                        $eventId,
-                        'both'
-                    );
-                    $sentCount++;
-                } catch (Exception $e) {
-                    error_log("Failed to send update to user {$participant['id']}: " . $e->getMessage());
-                }
-            }
-            
-            return $sentCount;
-            
-        } catch (Exception $e) {
-            throw new Exception("Error sending event update: " . $e->getMessage());
-        }
-    }
-    
-    private function sendNotification($notificationId, $userId, $title, $message, $sendVia) {
-        try {
-            $sentPush = false;
-            $sentEmail = false;
-            
-            if ($sendVia === 'push' || $sendVia === 'both') {
-                $sentPush = $this->sendPushNotification($userId, $title, $message);
-            }
-            
-            if ($sendVia === 'email' || $sendVia === 'both') {
-                $sentEmail = $this->sendEmailNotification($userId, $title, $message);
-            }
-            
-            // Update notification status
-            $status = ($sentPush || $sentEmail) ? 'sent' : 'failed';
-            $sentAt = ($sentPush || $sentEmail) ? date('Y-m-d H:i:s') : null;
-            
-            $stmt = $this->db->prepare("UPDATE notifications SET status = ?, sent_at = ? WHERE id = ?");
-            $stmt->execute([$status, $sentAt, $notificationId]);
-            
-        } catch (Exception $e) {
-            // Update status to failed
-            $stmt = $this->db->prepare("UPDATE notifications SET status = 'failed' WHERE id = ?");
-            $stmt->execute([$notificationId]);
-            
-            throw $e;
-        }
-    }
-    
-    private function sendPushNotification($userId, $title, $message) {
-        try {
-            // Get user's push subscriptions
-            $stmt = $this->db->prepare("SELECT * FROM push_subscriptions WHERE user_id = ?");
-            $stmt->execute([$userId]);
-            $subscriptions = $stmt->fetchAll();
-            
-            if (empty($subscriptions)) {
-                return false; // No push subscriptions for this user
-            }
-            
-            $payload = json_encode([
-                'title' => $title,
-                'body' => $message,
-                'icon' => '/icon-192x192.png',
-                'badge' => '/badge-72x72.png',
-                'tag' => 'event-notification',
-                'requireInteraction' => true,
-                'actions' => [
-                    [
-                        'action' => 'view',
-                        'title' => 'View Details'
-                    ]
-                ]
-            ]);
-            
-            $vapidKeys = Config::get('notification');
-            
-            foreach ($subscriptions as $subscription) {
-                $this->sendWebPush($subscription, $payload, $vapidKeys);
-            }
-            
-            return true;
-            
-        } catch (Exception $e) {
-            error_log("Push notification failed: " . $e->getMessage());
-            return false;
-        }
-    }
-    
-    private function sendWebPush($subscription, $payload, $vapidKeys) {
-        // This is a simplified version - in production, you'd use a proper Web Push library
-        $endpoint = $subscription['endpoint'];
-        $keys = [
-            'p256dh' => $subscription['p256dh_key'],
-            'auth' => $subscription['auth_key']
-        ];
-        
-        // For now, we'll just log the push notification
-        error_log("Push notification sent to: $endpoint");
-        
-        // In a real implementation, you would use a library like minishlink/web-push
-        // This requires additional dependencies and setup
-        return true;
-    }
-    
-    private function sendEmailNotification($userId, $title, $message) {
-        try {
-            // Get user email
-            $stmt = $this->db->prepare("SELECT email, full_name FROM users WHERE id = ?");
-            $stmt->execute([$userId]);
-            $user = $stmt->fetch();
-            
-            if (!$user) {
-                return false;
-            }
-            
-            // Use PHPMailer to send email
-            return $this->sendEmail($user['email'], $title, $message, $user['full_name']);
-            
-        } catch (Exception $e) {
-            error_log("Email notification failed: " . $e->getMessage());
-            return false;
-        }
-    }
-    
-    private function sendEmail($to, $subject, $message, $recipientName = '') {
-        try {
-            // Import PHPMailer
-            require_once 'vendor/autoload.php';
-            
-            $mail = new PHPMailer\PHPMailer\PHPMailer(true);
-            
-            // Server settings
-            $mail->isSMTP();
-            $mail->Host = $this->emailConfig['smtp_host'];
-            $mail->SMTPAuth = true;
-            $mail->Username = $this->emailConfig['smtp_username'];
-            $mail->Password = $this->emailConfig['smtp_password'];
-            $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port = $this->emailConfig['smtp_port'];
-            
-            // Recipients
-            $mail->setFrom($this->emailConfig['from_email'], $this->emailConfig['from_name']);
-            $mail->addAddress($to, $recipientName);
-            
-            // Content
-            $mail->isHTML(false);
-            $mail->Subject = $subject;
-            $mail->Body = $message;
-            
-            $mail->send();
-            return true;
-            
-        } catch (Exception $e) {
-            error_log("Email sending failed: " . $e->getMessage());
-            return false;
-        }
-    }
-    
-    public function getUserNotifications($userId, $limit = 20, $unreadOnly = false) {
-        try {
-            $sql = "SELECT n.*, e.title as event_title 
-                    FROM notifications n 
-                    LEFT JOIN events e ON n.related_event_id = e.id 
-                    WHERE n.user_id = ?";
-            
-            $params = [$userId];
-            
-            if ($unreadOnly) {
-                $sql .= " AND n.is_read = FALSE";
-            }
-            
-            $sql .= " ORDER BY n.created_at DESC LIMIT ?";
-            $params[] = $limit;
-            
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute($params);
-            
-            return $stmt->fetchAll();
-            
-        } catch (Exception $e) {
-            throw new Exception("Error fetching notifications: " . $e->getMessage());
-        }
-    }
-    
+
     public function markAsRead($notificationId, $userId) {
+        $stmt = $this->db->prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?');
+        $stmt->execute([$notificationId, $userId]);
+        return $stmt->rowCount();
+    }
+
+    public function createNotification($userId, $title, $message, $type = 'reminder', $relatedEventId = null, $sentVia = 'push') {
+        $sql = 'INSERT INTO notifications (user_id, title, message, type, related_event_id, sent_via, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)';
+        $stmt = $this->db->prepare($sql);
+        $status = 'pending';
+        $sentVia = $sentVia ?: 'push';
+        $stmt->execute([$userId, $title, $message, $type, $relatedEventId, $sentVia, $status]);
+        $nid = $this->db->lastInsertId();
+
+        // If caller requested email or both, attempt to send an email when SMTP/config available
         try {
-            $stmt = $this->db->prepare("UPDATE notifications SET is_read = TRUE WHERE id = ? AND user_id = ?");
-            return $stmt->execute([$notificationId, $userId]);
-            
-        } catch (Exception $e) {
-            throw new Exception("Error marking notification as read: " . $e->getMessage());
+            $wantEmail = in_array(strtolower($sentVia), ['both', 'email'], true);
+            if ($wantEmail && $this->emailEnabled) {
+                // fetch user email
+                $ustmt = $this->db->prepare('SELECT email, full_name FROM users WHERE id = ? LIMIT 1');
+                $ustmt->execute([$userId]);
+                $u = $ustmt->fetch(PDO::FETCH_ASSOC);
+                if ($u && !empty($u['email']) && filter_var($u['email'], FILTER_VALIDATE_EMAIL)) {
+                    $subject = ($title ?: 'Notification from events');
+                    // Simple HTML/text bodies
+                    $html = '<p>' . nl2br(htmlspecialchars($message)) . '</p>';
+                    $text = $message;
+                    $this->sendEmail($u['email'], $u['full_name'] ?? null, $subject, $html, $text);
+                }
+            }
+        } catch (Throwable $t) {
+            // Log but don't break notification creation
+            $this->logEmail('createNotification email attempt failed for notif_id=' . $nid . ' user=' . $userId . ': ' . $t->getMessage());
+        }
+
+        return $nid;
+    }
+
+    public function sendEventReminder($eventId, $hours = 24) {
+        require_once __DIR__ . '/../models/Event.php';
+        $eventModel = new Event();
+        $event = $eventModel->getById($eventId);
+        $ep = new EventParticipant();
+        $participants = $ep->getParticipants($eventId);
+
+        $sent = 0;
+        $subject = 'Reminder: ' . ($event['title'] ?? 'Event') . ' dalam ' . intval($hours) . ' jam';
+        $start = isset($event['start_date']) ? (new DateTime($event['start_date']))->format('d M Y H:i') : 'N/A';
+        $location = $event['location'] ?? 'TBA';
+        $bodyHtml = '<p>Halo,</p>' .
+            '<p>Ini pengingat bahwa acara <strong>' . htmlspecialchars($event['title'] ?? 'Event') . '</strong> akan mulai pada <strong>' . htmlspecialchars($start) . '</strong>.</p>' .
+            '<p>Lokasi: ' . htmlspecialchars($location) . '</p>' .
+            '<p>Silakan cek detail acara pada dashboard.</p>' .
+            '<p>Terima kasih.</p>';
+        $bodyText = "Halo,\n\nIni pengingat bahwa acara '" . ($event['title'] ?? 'Event') . "' akan mulai pada " . $start . ".\nLokasi: " . $location . "\n\nSilakan cek detail acara pada dashboard.\nTerima kasih.";
+
+        foreach ($participants as $p) {
+            try {
+                $title = 'Reminder: event approaching';
+                $msg = 'Pengingat: mohon cek detail acara dan hadir sesuai jadwal.';
+                $this->createNotification($p['user_id'], $title, $msg, 'reminder', $eventId, 'both');
+
+                if (!empty($p['email']) && filter_var($p['email'], FILTER_VALIDATE_EMAIL)) {
+                    $this->sendEmail($p['email'], $p['full_name'] ?? null, $subject, $bodyHtml, $bodyText);
+                }
+                $sent++;
+            } catch (Exception $e) {
+                $this->logEmail('sendEventReminder error for user_id=' . ($p['user_id'] ?? 'unknown') . ': ' . $e->getMessage());
+            }
+        }
+        return $sent;
+    }
+
+    private function getSMTPConfig(): ?array {
+        $host = getenv('SMTP_HOST') ?: null;
+        $user = getenv('SMTP_USER') ?: null;
+        $pass = getenv('SMTP_PASS') ?: null;
+        $port = getenv('SMTP_PORT') ?: null;
+        $secure = getenv('SMTP_SECURE') ?: 'tls'; // tls or ssl
+        $from = getenv('SMTP_FROM') ?: (getenv('SMTP_USER') ?: null);
+        $fromName = getenv('SMTP_FROM_NAME') ?: 'Event Notifications';
+
+        if (!$host || !$from) {
+            return null; // email not configured
+        }
+        return [
+            'host' => $host,
+            'user' => $user,
+            'pass' => $pass,
+            'port' => $port ? intval($port) : ($secure === 'ssl' ? 465 : 587),
+            'secure' => $secure,
+            'from' => $from,
+            'fromName' => $fromName,
+        ];
+    }
+
+    private function ensurePHPMailerLoaded(): void {
+        if (!class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
+            $autoload = __DIR__ . '/../vendor/autoload.php';
+            if (file_exists($autoload)) {
+                require_once $autoload;
+            }
         }
     }
-    
-    public function markAllAsRead($userId) {
+
+    public function sendEmail(string $toEmail, ?string $toName, string $subject, string $htmlBody, ?string $textBody = null): bool {
+        $cfg = $this->getSMTPConfig();
+
+        $this->ensurePHPMailerLoaded();
+        if (!class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
+            $this->logEmail('PHPMailer not available; cannot send to ' . $toEmail);
+            return false;
+        }
+
+        // Compute sensible defaults for From when SMTP is not configured
+        $fallbackFrom = getenv('APP_EMAIL_FROM') ?: ('no-reply@' . (getenv('APP_DOMAIN') ?: ($_SERVER['SERVER_NAME'] ?? 'localhost')));
+        $fallbackFromName = getenv('APP_EMAIL_FROM_NAME') ?: 'Event Notifications';
+
         try {
-            $stmt = $this->db->prepare("UPDATE notifications SET is_read = TRUE WHERE user_id = ?");
-            return $stmt->execute([$userId]);
-            
+            $mailer = new PHPMailer\PHPMailer\PHPMailer(true);
+            $mailer->CharSet = 'UTF-8';
+
+            $debug = (getenv('SMTP_DEBUG') === '1');
+            if ($cfg !== null) {
+                // Use explicit SMTP config
+                $mailer->isSMTP();
+                $mailer->Host = $cfg['host'];
+                $mailer->SMTPAuth = !empty($cfg['user']);
+                $mailer->Username = $cfg['user'] ?? '';
+                $mailer->Password = $cfg['pass'] ?? '';
+                $mailer->SMTPSecure = strtolower($cfg['secure']) === 'ssl' ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS : PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+                $mailer->Port = $cfg['port'];
+
+                // Allow opting-in to self-signed certificates via env
+                $allowSelfSigned = getenv('SMTP_ALLOW_SELF_SIGNED');
+                if ($allowSelfSigned === '1' || strtolower((string)$allowSelfSigned) === 'true') {
+                    $mailer->SMTPOptions = [
+                        'ssl' => [
+                            'verify_peer' => false,
+                            'verify_peer_name' => false,
+                            'allow_self_signed' => true,
+                        ],
+                    ];
+                }
+
+                $mailer->setFrom($cfg['from'], $cfg['fromName']);
+
+                // Optional verbose SMTP debug to logs/email.log when SMTP_DEBUG=1
+                if ($debug) {
+                    $mailer->SMTPDebug = 2; // show client and server messages
+                    $mailer->Debugoutput = function ($str, $level) use ($toEmail) {
+                        $path = __DIR__ . '/../logs/email.log';
+                        @file_put_contents($path, date('c') . " SMTP DEBUG [" . ($toEmail ?? 'unknown') . "] " . trim($str) . PHP_EOL, FILE_APPEND | LOCK_EX);
+                    };
+                }
+            } else {
+                // Fallback to PHP mail() transport so email still attempts delivery
+                $mailer->isMail();
+                $mailer->setFrom($fallbackFrom, $fallbackFromName);
+                $this->logEmail('SMTP not configured; using mail() transport to send to ' . $toEmail);
+            }
+
+            $mailer->addAddress($toEmail, $toName ?: $toEmail);
+            $mailer->Subject = $subject;
+            $mailer->isHTML(true);
+            $mailer->Body = $htmlBody;
+            $mailer->AltBody = $textBody ?: strip_tags($htmlBody);
+
+            $ok = $mailer->send();
+            $this->logEmail('Email sent to ' . $toEmail . ' subject="' . $subject . '" ok=' . ($ok ? '1' : '0'));
+            return $ok;
         } catch (Exception $e) {
-            throw new Exception("Error marking all notifications as read: " . $e->getMessage());
+            $this->logEmail('Email send failed to ' . $toEmail . ': ' . $e->getMessage());
+            return false;
+        } catch (Throwable $t) {
+            $this->logEmail('Email send throwable to ' . $toEmail . ': ' . $t->getMessage());
+            return false;
         }
     }
-    
-    public function getUnreadCount($userId) {
+
+    private function logEmail(string $message): void {
         try {
-            $stmt = $this->db->prepare("SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = FALSE");
-            $stmt->execute([$userId]);
-            $result = $stmt->fetch();
-            
-            return $result['count'];
-            
-        } catch (Exception $e) {
-            throw new Exception("Error getting unread count: " . $e->getMessage());
-        }
-    }
-    
-    public function deleteNotification($notificationId, $userId) {
-        try {
-            $stmt = $this->db->prepare("DELETE FROM notifications WHERE id = ? AND user_id = ?");
-            return $stmt->execute([$notificationId, $userId]);
-            
-        } catch (Exception $e) {
-            throw new Exception("Error deleting notification: " . $e->getMessage());
+            $logPath = __DIR__ . '/../logs/email.log';
+            @file_put_contents($logPath, date('c') . ' ' . $message . "\n", FILE_APPEND | LOCK_EX);
+        } catch (Throwable $t) {
+            // ignore logging failures
         }
     }
 }
-?>

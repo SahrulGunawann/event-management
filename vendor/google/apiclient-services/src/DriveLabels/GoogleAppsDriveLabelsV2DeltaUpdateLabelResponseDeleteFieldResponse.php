@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DriveLabels;
+
+class GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseDeleteFieldResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseDeleteFieldResponse::class, 'Google_Service_DriveLabels_GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseDeleteFieldResponse');

@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Integrations;
+
+class GoogleCloudIntegrationsV1alphaUnpublishIntegrationVersionRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudIntegrationsV1alphaUnpublishIntegrationVersionRequest::class, 'Google_Service_Integrations_GoogleCloudIntegrationsV1alphaUnpublishIntegrationVersionRequest');

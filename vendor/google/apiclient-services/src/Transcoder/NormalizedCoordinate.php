@@ -1,0 +1,32 @@
+<?php
+
+
+namespace Google\Service\Transcoder;
+
+class NormalizedCoordinate extends \Google\Model
+{
+  
+  public $x;
+  
+  public $y;
+
+  public function setX($x)
+  {
+    $this->x = $x;
+  }
+  public function getX()
+  {
+    return $this->x;
+  }
+  public function setY($y)
+  {
+    $this->y = $y;
+  }
+  public function getY()
+  {
+    return $this->y;
+  }
+}
+
+
+class_alias(NormalizedCoordinate::class, 'Google_Service_Transcoder_NormalizedCoordinate');

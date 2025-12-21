@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1FinalizeAssessmentRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1FinalizeAssessmentRequest::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1FinalizeAssessmentRequest');

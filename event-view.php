@@ -1,80 +1,93 @@
 <?php
-session_start();
-require_once 'config.php';
-require_once 'models/Event.php';
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/models/Event.php';
 
-// Check if user is logged in
+
 if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
+    redirect('login.php');
     exit();
 }
 
-// Get current user info
+
 $current_user = [
     'id' => $_SESSION['user_id'] ?? 0,
-    'username' => $_SESSION['username'] ?? 'Unknown',
-    'full_name' => $_SESSION['full_name'] ?? 'Unknown User',
+    'username' => $_SESSION['username'] ?? 'User',
+    'full_name' => $_SESSION['full_name'] ?? 'User',
     'role' => $_SESSION['role'] ?? 'user'
 ];
 
-// Get event ID
-$event_id = $_GET['id'] ?? null;
 
-if (!$event_id) {
-    header('Location: events.php');
-    exit();
-}
-
-// Initialize models
 $event = new Event();
 $participant = new EventParticipant();
 
-// Get event details
+
+$event_id = intval($_GET['id'] ?? 0);
+
 try {
+    if (!$event_id) {
+        throw new Exception('Event not found');
+    }
+
     $event_details = $event->getById($event_id);
     if (!$event_details) {
-        $_SESSION['error'] = "Event not found";
-        header('Location: events.php');
-        exit();
+        throw new Exception('Event not found');
     }
-    
-    // Check if user is registered
-    $is_registered = $participant->isRegistered($event_id, $current_user['id']);
-    $participants = $participant->getParticipants($event_id);
-    
 } catch (Exception $e) {
     $_SESSION['error'] = $e->getMessage();
-    header('Location: events.php');
+    redirect('events.php');
     exit();
 }
 
-// Handle form submissions
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
-        switch ($_POST['action']) {
-            case 'register':
-                try {
-                    $participant->register($event_id, $current_user['id'], $_POST['notes'] ?? null);
-                    $_SESSION['success'] = "Successfully registered for event!";
-                } catch (Exception $e) {
-                    $_SESSION['error'] = $e->getMessage();
-                }
-                header("Location: event-view.php?id=$event_id");
-                exit();
-                break;
-                
-            case 'unregister':
-                try {
-                    $participant->unregister($event_id, $current_user['id']);
-                    $_SESSION['success'] = "Successfully unregistered from event!";
-                } catch (Exception $e) {
-                    $_SESSION['error'] = $e->getMessage();
-                }
-                header("Location: event-view.php?id=$event_id");
-                exit();
-                break;
+
+$now = time();
+$hasStart = isset($event_details['start_date']) && !empty($event_details['start_date']);
+$hasEnd = isset($event_details['end_date']) && !empty($event_details['end_date']);
+$startTs = $hasStart ? strtotime($event_details['start_date']) : null;
+$endTs = $hasEnd ? strtotime($event_details['end_date']) : null;
+
+$isCompleted = $hasEnd && $endTs !== false && $endTs < $now;
+$isOngoing = !$isCompleted && $hasStart && $startTs !== false && $startTs <= $now && (!$hasEnd || ($endTs !== false && $endTs >= $now));
+
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $action = $_POST['action'];
+    try {
+        if ($action === 'register') {
+            
+            if ($isOngoing) {
+                throw new Exception('Registration is closed because this event is currently happening!');
+            }
+            if ($isCompleted) {
+                throw new Exception('Registration is closed because this event has already ended!');
+            }
+            $participant->register($event_id, $current_user['id'], $_POST['notes'] ?? null);
+            $_SESSION['success'] = 'Successfully registered for event!';
+        } elseif ($action === 'unregister') {
+            $participant->unregister($event_id, $current_user['id']);
+            $_SESSION['success'] = 'Successfully unregistered from event!';
         }
+    } catch (Exception $e) {
+        $_SESSION['error'] = $e->getMessage();
     }
+    redirect('event-view.php?id=' . $event_id);
+    exit();
+}
+
+
+try {
+    $participants = $participant->getParticipants($event_id);
+} catch (Exception $e) {
+    $participants = [];
+}
+
+try {
+    $is_registered = $participant->isRegistered($event_id, $current_user['id']);
+} catch (Exception $e) {
+    $is_registered = false;
 }
 ?>
 
@@ -85,29 +98,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($event_details['title']) ?> - Event Details</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         body {
             background: #f8f9fa;
-        }
-        .sidebar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            border-radius: 10px;
-            margin: 2px 0;
-            transition: all 0.3s;
-            text-decoration: none;
-            display: block;
-            padding: 10px 15px;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.1);
-            color: white;
         }
         .logout-btn {
             background: rgba(220, 53, 69, 0.1);
@@ -122,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 2rem;
         }
         .event-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
             color: white;
             border-radius: 15px;
             padding: 2rem;
@@ -130,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .event-image {
             height: 300px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -160,70 +155,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
+    <?php include __DIR__ . '/partials/navbar.php'; ?>
+    
     <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-calendar-alt fa-3x mb-3"></i>
-                        <h5>Event Management</h5>
-                        <small class="text-white-50">Welcome, <?= htmlspecialchars($current_user['full_name']) ?></small>
-                    </div>
-                    
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link" href="dashboard.php">
-                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="events.php">
-                                <i class="fas fa-calendar me-2"></i>All Events
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-list me-2"></i>My Events
-                            </a>
-                        </li>
-                        <?php if ($current_user['role'] === 'admin'): ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="event-create.php">
-                                <i class="fas fa-plus-circle me-2"></i>Create Event
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="analytics.php">
-                                <i class="fas fa-chart-bar me-2"></i>Analytics
-                            </a>
-                        </li>
-                        <?php endif; ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="notifications.php">
-                                <i class="fas fa-bell me-2"></i>Notifications
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user me-2"></i>Profile
-                            </a>
-                        </li>
-                        <li class="nav-item mt-3">
-                            <a class="nav-link logout-btn" href="auth.php?action=logout">
-                                <i class="fas fa-sign-out-alt me-2"></i>Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-
-            <!-- Main Content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">Event Details</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
+        <main class="main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Event Details</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
                             <a href="events.php" class="btn btn-sm btn-outline-secondary">
                                 <i class="fas fa-arrow-left me-1"></i>Back to Events
                             </a>
@@ -231,6 +170,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <a href="event-edit.php?id=<?= $event_id ?>" class="btn btn-sm btn-warning">
                                 <i class="fas fa-edit me-1"></i>Edit Event
                             </a>
+                            <form method="POST" action="event-handler.php" style="display:inline;margin-left:8px;">
+                                <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="event_id" value="<?= $event_id ?>">
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this event? This cannot be undone.')">
+                                    <i class="fas fa-trash me-1"></i>Delete
+                                </button>
+                            </form>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -252,7 +199,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php unset($_SESSION['error']); ?>
                 <?php endif; ?>
 
-                <!-- Event Header -->
                 <div class="event-header">
                     <div class="row align-items-center">
                         <div class="col-md-8">
@@ -271,12 +217,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- Event Image -->
                 <div class="event-image">
                     <i class="fas fa-calendar-alt"></i>
                 </div>
 
-                <!-- Event Info -->
                 <div class="row">
                     <div class="col-md-8">
                         <div class="info-card">
@@ -341,7 +285,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- Registration Section -->
                 <div class="info-card">
                     <h5 class="mb-3"><i class="fas fa-user-plus me-2"></i>Registration</h5>
                     
@@ -363,7 +306,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $deadline_passed = $event_details['registration_deadline'] && strtotime($event_details['registration_deadline']) < time();
                         ?>
                         
-                        <?php if ($is_full): ?>
+                        <?php if ($isOngoing): ?>
+                            <div class="alert alert-danger">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Registration Closed!</strong> This event is currently happening.
+                            </div>
+                        <?php elseif ($isCompleted): ?>
+                            <div class="alert alert-secondary">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>Event Completed!</strong> This event has already finished.
+                            </div>
+                        <?php elseif ($is_full): ?>
                             <div class="alert alert-warning">
                                 <i class="fas fa-exclamation-triangle me-2"></i>
                                 <strong>This event is full!</strong>
@@ -388,8 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- Participants List -->
-                <?php if (!empty($participants) && ($current_user['role'] === 'admin' || $is_registered)): ?>
+                <?php if (!empty($participants) && $current_user['role'] === 'admin'): ?>
                 <div class="info-card">
                     <h5 class="mb-3"><i class="fas fa-users me-2"></i>Participants (<?= count($participants) ?>)</h5>
                     
@@ -414,7 +366,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         <td><?= htmlspecialchars($participant['phone'] ?? 'N/A') ?></td>
                                         <td><?= date('M d, Y H:i', strtotime($participant['registration_date'])) ?></td>
                                         <td>
-                                            <span class="badge bg-<?= $participant['status'] === 'registered' ? 'primary' : ($participant['status'] === 'confirmed' ? 'success' : ($participant['status'] === 'attended' ? 'info' : 'secondary')) ?>">
+                                            <span class="badge bg-<?= $participant['status'] === 'registered' ? 'primary' : ($participant['status'] === 'attended' ? 'info' : 'secondary') ?>">
                                                 <?= ucfirst($participant['status']) ?>
                                             </span>
                                         </td>
@@ -425,9 +377,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
                 <?php endif; ?>
-            </main>
-        </div>
+        </main>
     </div>
+
+    <?php include __DIR__ . '/partials/footer.php'; ?>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>

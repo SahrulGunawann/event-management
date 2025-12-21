@@ -1,0 +1,24 @@
+<?php
+
+
+namespace Google\Service\DisplayVideo;
+
+class CreateAdAssetRequest extends \Google\Model
+{
+  protected $adAssetType = AdAsset::class;
+  protected $adAssetDataType = '';
+
+  
+  public function setAdAsset(AdAsset $adAsset)
+  {
+    $this->adAsset = $adAsset;
+  }
+  
+  public function getAdAsset()
+  {
+    return $this->adAsset;
+  }
+}
+
+
+class_alias(CreateAdAssetRequest::class, 'Google_Service_DisplayVideo_CreateAdAssetRequest');

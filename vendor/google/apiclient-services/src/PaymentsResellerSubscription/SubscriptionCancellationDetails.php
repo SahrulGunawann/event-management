@@ -1,0 +1,48 @@
+<?php
+
+
+namespace Google\Service\PaymentsResellerSubscription;
+
+class SubscriptionCancellationDetails extends \Google\Model
+{
+  
+  public const REASON_CANCELLATION_REASON_UNSPECIFIED = 'CANCELLATION_REASON_UNSPECIFIED';
+  
+  public const REASON_CANCELLATION_REASON_FRAUD = 'CANCELLATION_REASON_FRAUD';
+  
+  public const REASON_CANCELLATION_REASON_REMORSE = 'CANCELLATION_REASON_REMORSE';
+  
+  public const REASON_CANCELLATION_REASON_ACCIDENTAL_PURCHASE = 'CANCELLATION_REASON_ACCIDENTAL_PURCHASE';
+  
+  public const REASON_CANCELLATION_REASON_PAST_DUE = 'CANCELLATION_REASON_PAST_DUE';
+  
+  public const REASON_CANCELLATION_REASON_ACCOUNT_CLOSED = 'CANCELLATION_REASON_ACCOUNT_CLOSED';
+  
+  public const REASON_CANCELLATION_REASON_UPGRADE_DOWNGRADE = 'CANCELLATION_REASON_UPGRADE_DOWNGRADE';
+  
+  public const REASON_CANCELLATION_REASON_USER_DELINQUENCY = 'CANCELLATION_REASON_USER_DELINQUENCY';
+  
+  public const REASON_CANCELLATION_REASON_SYSTEM_ERROR = 'CANCELLATION_REASON_SYSTEM_ERROR';
+  
+  public const REASON_CANCELLATION_REASON_SYSTEM_CANCEL = 'CANCELLATION_REASON_SYSTEM_CANCEL';
+  
+  public const REASON_CANCELLATION_REASON_BILLING_SYSTEM_SWITCH = 'CANCELLATION_REASON_BILLING_SYSTEM_SWITCH';
+  
+  public const REASON_CANCELLATION_REASON_OTHER = 'CANCELLATION_REASON_OTHER';
+  
+  public $reason;
+
+  
+  public function setReason($reason)
+  {
+    $this->reason = $reason;
+  }
+  
+  public function getReason()
+  {
+    return $this->reason;
+  }
+}
+
+
+class_alias(SubscriptionCancellationDetails::class, 'Google_Service_PaymentsResellerSubscription_SubscriptionCancellationDetails');

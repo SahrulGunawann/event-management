@@ -60,7 +60,7 @@ CREATE TABLE event_participants (
     event_id INT NOT NULL,
     user_id INT NOT NULL,
     registration_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    status ENUM('registered', 'confirmed', 'attended', 'cancelled') DEFAULT 'registered',
+    status ENUM('registered', 'attended', 'cancelled') DEFAULT 'registered',
     notes TEXT NULL,
     UNIQUE KEY unique_participant (event_id, user_id),
     FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
@@ -105,14 +105,20 @@ CREATE TABLE api_cache (
 CREATE TABLE analytics (
     id INT PRIMARY KEY AUTO_INCREMENT,
     metric_name VARCHAR(100) NOT NULL,
+    event_id INT NULL,
+    category_id INT NULL,
     metric_value DECIMAL(10,2) NOT NULL,
     metric_type ENUM('count', 'percentage', 'average') DEFAULT 'count',
     period_start DATE NOT NULL,
     period_end DATE NOT NULL,
     additional_data JSON NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL,
+    FOREIGN KEY (category_id) REFERENCES event_categories(id) ON DELETE SET NULL,
     INDEX idx_metric (metric_name),
-    INDEX idx_period (period_start, period_end)
+    INDEX idx_period (period_start, period_end),
+    INDEX idx_event (event_id),
+    INDEX idx_category (category_id)
 );
 
 -- Tabel Push Subscriptions
@@ -126,32 +132,3 @@ CREATE TABLE push_subscriptions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     UNIQUE KEY unique_subscription (user_id, endpoint)
 );
-
--- Insert Default Categories
-INSERT INTO event_categories (name, description, color) VALUES
-('Seminar', 'Academic seminars and workshops', '#007bff'),
-('Workshop', 'Hands-on training sessions', '#28a745'),
-('Competition', 'Various competitions and contests', '#dc3545'),
-('Cultural', 'Cultural events and performances', '#ffc107'),
-('Sports', 'Sports activities and tournaments', '#17a2b8'),
-('Social', 'Social gatherings and networking', '#6f42c1'),
-('Career', 'Career fairs and recruitment events', '#fd7e14'),
-('Volunteer', 'Volunteer activities and community service', '#20c997');
-
--- Insert Default Admin User (password: admin123)
-INSERT INTO users (username, email, password_hash, full_name, role) VALUES
-('admin', 'admin@campus.edu', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'System Administrator', 'admin');
-
--- Insert Sample Events
-INSERT INTO events (title, description, category_id, organizer_id, location, max_participants, start_date, end_date, registration_deadline, status, event_type) VALUES
-('Web Development Workshop', 'Learn modern web development with React and Node.js', 2, 1, 'Computer Lab A', 30, '2024-02-15 09:00:00', '2024-02-15 17:00:00', '2024-02-14 23:59:59', 'published', 'offline'),
-('Annual Cultural Festival', 'Showcase of cultural performances and exhibitions', 4, 1, 'Main Auditorium', 500, '2024-03-01 18:00:00', '2024-03-03 22:00:00', '2024-02-28 23:59:59', 'published', 'offline'),
-('Career Fair 2024', 'Connect with top companies and explore career opportunities', 7, 1, 'Convention Center', 1000, '2024-02-20 10:00:00', '2024-02-20 16:00:00', '2024-02-19 23:59:59', 'published', 'offline'),
-('Photography Competition', 'Annual photography competition for amateur photographers', 3, 1, 'Campus Ground', 100, '2024-02-25 08:00:00', '2024-02-25 18:00:00', '2024-02-24 23:59:59', 'published', 'offline');
-
--- Insert Sample Participants
-INSERT INTO event_participants (event_id, user_id, status) VALUES
-(1, 1, 'attended'),
-(2, 1, 'confirmed'),
-(3, 1, 'registered'),
-(4, 1, 'registered');

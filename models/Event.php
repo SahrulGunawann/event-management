@@ -1,5 +1,5 @@
 <?php
-require_once 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 class Event {
     private $db;
@@ -10,6 +10,11 @@ class Event {
     
     public function create($data) {
         try {
+            
+            $startDate = empty($data['start_date']) ? null : $data['start_date'];
+            $endDate = empty($data['end_date']) ? null : $data['end_date'];
+            $registrationDeadline = empty($data['registration_deadline']) ? null : $data['registration_deadline'];
+
             $sql = "INSERT INTO events (title, description, category_id, organizer_id, location, max_participants, 
                     start_date, end_date, registration_deadline, image, status, event_type, meeting_link) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -22,40 +27,142 @@ class Event {
                 $data['organizer_id'],
                 $data['location'],
                 $data['max_participants'],
-                $data['start_date'],
-                $data['end_date'],
-                $data['registration_deadline'],
+                $startDate,
+                $endDate,
+                $registrationDeadline,
                 $data['image'],
                 $data['status'],
                 $data['event_type'],
                 $data['meeting_link']
             ]);
+
             
-            return $this->db->lastInsertId();
+            try {
+                $eventId = $this->db->lastInsertId();
+                $slugStmt = $this->db->prepare("UPDATE events SET slug = COALESCE(slug, CONCAT('event-', id)) WHERE id = ? AND (slug IS NULL OR slug = '')");
+                $slugStmt->execute([$eventId]);
+            } catch (Exception $e) {
+                // ignore slug errors
+            }
+
+            $lastId = $this->db->lastInsertId();
+
+            // Best-effort: sync new event to organizer's Google Calendar
+            try {
+                require_once __DIR__ . '/../services/GoogleService.php';
+                $gs = new GoogleService($this->db);
+                $createdEvent = $this->getById($lastId);
+                if ($createdEvent && !empty($createdEvent['organizer_id'])) {
+                    $payload = [
+                        'title' => $createdEvent['title'] ?? 'Event',
+                        'summary' => $createdEvent['title'] ?? 'Event',
+                        'description' => strip_tags($createdEvent['description'] ?? ''),
+                        'start' => $createdEvent['start_date'] ? substr($createdEvent['start_date'],0,19) : null,
+                        'end' => $createdEvent['end_date'] ? substr($createdEvent['end_date'],0,19) : null,
+                        'location' => $createdEvent['location'] ?? null,
+                        'timezone' => 'Asia/Jakarta'
+                    ];
+                    $gs->createEventForUser(intval($createdEvent['organizer_id']), $payload);
+                }
+            } catch (Throwable $t) {
+                @file_put_contents(__DIR__ . '/../logs/google_sync.log', date('c') . ' Event create sync failed: ' . $t->getMessage() . PHP_EOL, FILE_APPEND | LOCK_EX);
+            }
+
+            return $lastId;
             
         } catch (PDOException $e) {
             throw new Exception("Error creating event: " . $e->getMessage());
         }
     }
     
-    public function getAll($limit = null, $offset = 0, $category_id = null, $status = 'published') {
+    public function getCount($category_id = null, $search = null, $status = null) {
         try {
-            $sql = "SELECT e.*, ec.name as category_name, ec.color as category_color, 
-                    u.full_name as organizer_name, u.username as organizer_username,
-                    (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count
-                    FROM events e 
-                    LEFT JOIN event_categories ec ON e.category_id = ec.id 
-                    LEFT JOIN users u ON e.organizer_id = u.id 
-                    WHERE e.status = ?";
-            
-            $params = [$status];
-            
+            $sql = "SELECT COUNT(*) as total FROM events e WHERE 1=1";
+            $params = [];
+
+            if ($status !== null && $status !== '') {
+                $sql .= " AND e.status = ?";
+                $params[] = $status;
+            }
+
             if ($category_id) {
                 $sql .= " AND e.category_id = ?";
                 $params[] = $category_id;
             }
+
+            if ($search) {
+                $sql .= " AND (e.title LIKE ? OR e.description LIKE ? OR e.location LIKE ?)";
+                $searchTerm = '%' . $search . '%';
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+            }
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            $result = $stmt->fetch();
             
-            $sql .= " ORDER BY e.start_date ASC";
+            return $result['total'] ?? 0;
+            
+        } catch (PDOException $e) {
+            throw new Exception("Error counting events: " . $e->getMessage());
+        }
+    }
+    
+    public function getAll($limit = null, $offset = 0, $category_id = null, $search = null, $sort = 'date_asc', $status = null) {
+        try {
+                $sql = "SELECT e.*, ec.name as category_name, ec.color as category_color, 
+                    u.full_name as organizer_name, u.username as organizer_username,
+                    (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count,
+                    CASE WHEN e.end_date IS NOT NULL AND e.end_date < NOW() THEN 1 ELSE 0 END AS is_completed,
+                    CASE WHEN e.start_date IS NOT NULL AND e.start_date <= NOW() AND (e.end_date IS NULL OR e.end_date >= NOW()) THEN 1 ELSE 0 END AS is_ongoing,
+                    CASE 
+                    WHEN e.end_date IS NOT NULL AND e.end_date < NOW() THEN 'completed'
+                    WHEN e.start_date IS NOT NULL AND e.start_date <= NOW() AND (e.end_date IS NULL OR e.end_date >= NOW()) THEN 'ongoing'
+                    ELSE e.status
+                    END AS computed_status
+                    FROM events e 
+                    LEFT JOIN event_categories ec ON e.category_id = ec.id 
+                    LEFT JOIN users u ON e.organizer_id = u.id 
+                    WHERE 1=1";
+
+            $params = [];
+
+            if ($status !== null && $status !== '') {
+                $sql .= " AND e.status = ?";
+                $params[] = $status;
+            }
+
+            if ($category_id) {
+                $sql .= " AND e.category_id = ?";
+                $params[] = $category_id;
+            }
+
+            if ($search) {
+                $sql .= " AND (e.title LIKE ? OR e.description LIKE ? OR e.location LIKE ?)";
+                $searchTerm = '%' . $search . '%';
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+                $params[] = $searchTerm;
+            }
+
+            
+            switch ($sort) {
+                case 'date_desc':
+                    $order = 'e.start_date DESC';
+                    break;
+                case 'title_asc':
+                    $order = 'e.title ASC';
+                    break;
+                case 'title_desc':
+                    $order = 'e.title DESC';
+                    break;
+                case 'date_asc':
+                default:
+                    $order = 'e.start_date ASC';
+            }
+
+            $sql .= " ORDER BY " . $order;
             
             if ($limit) {
                 $sql .= " LIMIT " . intval($limit) . " OFFSET " . intval($offset);
@@ -75,7 +182,14 @@ class Event {
         try {
             $sql = "SELECT e.*, ec.name as category_name, ec.color as category_color, 
                     u.full_name as organizer_name, u.username as organizer_username,
-                    (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count
+                    (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count,
+                    CASE WHEN e.end_date IS NOT NULL AND e.end_date < NOW() THEN 1 ELSE 0 END AS is_completed,
+                    CASE WHEN e.start_date IS NOT NULL AND e.start_date <= NOW() AND (e.end_date IS NULL OR e.end_date >= NOW()) THEN 1 ELSE 0 END AS is_ongoing,
+                    CASE 
+                        WHEN e.end_date IS NOT NULL AND e.end_date < NOW() THEN 'completed'
+                        WHEN e.start_date IS NOT NULL AND e.start_date <= NOW() AND (e.end_date IS NULL OR e.end_date >= NOW()) THEN 'ongoing'
+                        ELSE e.status
+                    END AS computed_status
                     FROM events e 
                     LEFT JOIN event_categories ec ON e.category_id = ec.id 
                     LEFT JOIN users u ON e.organizer_id = u.id 
@@ -99,7 +213,7 @@ class Event {
                     WHERE id = ?";
             
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([
+            $ok = $stmt->execute([
                 $data['title'],
                 $data['description'],
                 $data['category_id'],
@@ -114,7 +228,30 @@ class Event {
                 $data['meeting_link'],
                 $id
             ]);
-            
+            if ($ok) {
+                try {
+                    require_once __DIR__ . '/../services/GoogleService.php';
+                    $gs = new GoogleService($this->db);
+                    $updatedEvent = $this->getById($id);
+                    if ($updatedEvent && !empty($updatedEvent['organizer_id'])) {
+                        $payload = [
+                            'title' => $updatedEvent['title'] ?? 'Event',
+                            'summary' => $updatedEvent['title'] ?? 'Event',
+                            'description' => strip_tags($updatedEvent['description'] ?? ''),
+                            'start' => $updatedEvent['start_date'] ? substr($updatedEvent['start_date'],0,19) : null,
+                            'end' => $updatedEvent['end_date'] ? substr($updatedEvent['end_date'],0,19) : null,
+                            'location' => $updatedEvent['location'] ?? null,
+                            'timezone' => 'Asia/Jakarta'
+                        ];
+                        $gs->createEventForUser(intval($updatedEvent['organizer_id']), $payload);
+                    }
+                } catch (Throwable $t) {
+                    @file_put_contents(__DIR__ . '/../logs/google_sync.log', date('c') . ' Event update sync failed: ' . $t->getMessage() . PHP_EOL, FILE_APPEND | LOCK_EX);
+                }
+            }
+
+            return $ok;
+
         } catch (PDOException $e) {
             throw new Exception("Error updating event: " . $e->getMessage());
         }
@@ -133,16 +270,22 @@ class Event {
     public function getUpcomingEvents($limit = 5) {
         try {
             $sql = "SELECT e.*, ec.name as category_name, ec.color as category_color,
-                    (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count
-                    FROM events e 
-                    LEFT JOIN event_categories ec ON e.category_id = ec.id 
-                    WHERE e.status = 'published' AND e.start_date > NOW() 
-                    ORDER BY e.start_date ASC 
-                    LIMIT ?";
+                u.full_name as organizer_name, u.username as organizer_username,
+                (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count
+                FROM events e 
+                LEFT JOIN event_categories ec ON e.category_id = ec.id 
+                LEFT JOIN users u ON e.organizer_id = u.id 
+                WHERE e.status = 'published' AND e.start_date > NOW() 
+                ORDER BY e.start_date ASC";
+
             
+            if ($limit !== null) {
+            $sql .= " LIMIT " . intval($limit);
+            }
+
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$limit]);
-            
+            $stmt->execute();
+
             return $stmt->fetchAll();
             
         } catch (PDOException $e) {
@@ -156,15 +299,15 @@ class Event {
                     (SELECT COUNT(*) FROM event_participants ep WHERE ep.event_id = e.id AND ep.status != 'cancelled') as participant_count
                     FROM events e 
                     LEFT JOIN event_categories ec ON e.category_id = ec.id 
-                    WHERE e.status = 'published' AND (e.title LIKE ? OR e.description LIKE ?)";
-            
+                    WHERE (e.title LIKE ? OR e.description LIKE ?)";
+
             $params = ["%$keyword%", "%$keyword%"];
-            
+
             if ($category_id) {
                 $sql .= " AND e.category_id = ?";
                 $params[] = $category_id;
             }
-            
+
             $sql .= " ORDER BY e.start_date ASC";
             
             $stmt = $this->db->prepare($sql);
@@ -187,15 +330,24 @@ class EventParticipant {
     
     public function register($event_id, $user_id, $notes = null) {
         try {
-            // Check if user is already registered
-            $stmt = $this->db->prepare("SELECT id FROM event_participants WHERE event_id = ? AND user_id = ?");
-            $stmt->execute([$event_id, $user_id]);
             
-            if ($stmt->fetch()) {
-                throw new Exception("You are already registered for this event");
+            $stmt = $this->db->prepare("SELECT id, status FROM event_participants WHERE event_id = ? AND user_id = ? LIMIT 1");
+            $stmt->execute([$event_id, $user_id]);
+            $existing = $stmt->fetch();
+
+            if ($existing) {
+                
+                if ($existing['status'] !== 'cancelled') {
+                    throw new Exception("You are already registered for this event");
+                }
+
+                
+                $update = $this->db->prepare("UPDATE event_participants SET status = 'registered', notes = ?, registration_date = CURRENT_TIMESTAMP WHERE id = ?");
+                $update->execute([$notes, $existing['id']]);
+                return $update->rowCount();
             }
             
-            // Check if event has max participants limit
+            
             $event_stmt = $this->db->prepare("SELECT max_participants FROM events WHERE id = ?");
             $event_stmt->execute([$event_id]);
             $event = $event_stmt->fetch();
@@ -212,7 +364,8 @@ class EventParticipant {
             
             $sql = "INSERT INTO event_participants (event_id, user_id, notes) VALUES (?, ?, ?)";
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([$event_id, $user_id, $notes]);
+            $stmt->execute([$event_id, $user_id, $notes]);
+            return $this->db->lastInsertId();
             
         } catch (PDOException $e) {
             throw new Exception("Error registering for event: " . $e->getMessage());
@@ -221,9 +374,12 @@ class EventParticipant {
     
     public function unregister($event_id, $user_id) {
         try {
-            $sql = "UPDATE event_participants SET status = 'cancelled' WHERE event_id = ? AND user_id = ?";
+            $sql = "UPDATE event_participants SET status = 'cancelled' WHERE event_id = ? AND user_id = ? AND status != 'cancelled'";
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([$event_id, $user_id]);
+            $stmt->execute([$event_id, $user_id]);
+
+            
+            return $stmt->rowCount();
             
         } catch (PDOException $e) {
             throw new Exception("Error unregistering from event: " . $e->getMessage());
@@ -259,20 +415,61 @@ class EventParticipant {
             
             $params = [$user_id];
             
-            if ($status) {
-                $sql .= " AND ep.status = ?";
-                $params[] = $status;
-            }
-            
             $sql .= " ORDER BY e.start_date DESC";
-            
+
             $stmt = $this->db->prepare($sql);
             $stmt->execute($params);
+
+            $rows = $stmt->fetchAll();
+
             
-            return $stmt->fetchAll();
+            
+            $out = [];
+            $now = time();
+            foreach ($rows as $r) {
+                $computed = $r['status'] ?? null;
+
+                if (($r['status'] ?? '') === 'registered') {
+                    if (!empty($r['end_date']) && strtotime($r['end_date']) < $now) {
+                        $computed = 'attended';
+                    } elseif (!empty($r['start_date']) && strtotime($r['start_date']) <= $now && (empty($r['end_date']) || strtotime($r['end_date']) >= $now)) {
+                        $computed = 'ongoing';
+                    }
+                }
+
+                
+                $r['computed_status'] = $computed;
+                $r['status'] = $computed;
+
+                if ($status) {
+                    if ($computed === $status) {
+                        $out[] = $r;
+                    }
+                } else {
+                    $out[] = $r;
+                }
+            }
+
+            return $out;
             
         } catch (PDOException $e) {
             throw new Exception("Error fetching user events: " . $e->getMessage());
+        }
+    }
+
+    
+    public function getParticipant($event_id, $user_id) {
+        try {
+            $sql = "SELECT ep.*, u.username, u.full_name, u.email, u.phone
+                    FROM event_participants ep
+                    LEFT JOIN users u ON ep.user_id = u.id
+                    WHERE ep.event_id = ? AND ep.user_id = ? LIMIT 1";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$event_id, $user_id]);
+            $row = $stmt->fetch();
+            return $row ?: null;
+        } catch (PDOException $e) {
+            throw new Exception("Error fetching participant: " . $e->getMessage());
         }
     }
     
@@ -334,6 +531,51 @@ class EventCategory {
             
         } catch (PDOException $e) {
             throw new Exception("Error fetching category: " . $e->getMessage());
+        }
+    }
+
+    public function create($name)
+    {
+        try {
+            $sql = "INSERT INTO event_categories (name, slug) VALUES (?, ?)";
+            $slug = slugify($name);
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$name, $slug]);
+            return $this->db->lastInsertId();
+        } catch (PDOException $e) {
+            throw new Exception("Error creating category: " . $e->getMessage());
+        }
+    }
+
+    public function update($id, $name)
+    {
+        try {
+            $slug = slugify($name);
+            $sql = "UPDATE event_categories SET name = ?, slug = ? WHERE id = ?";
+            $stmt = $this->db->prepare($sql);
+            return $stmt->execute([$name, $slug, $id]);
+        } catch (PDOException $e) {
+            throw new Exception("Error updating category: " . $e->getMessage());
+        }
+    }
+
+    public function delete($id)
+    {
+        try {
+            
+            $sql = "SELECT COUNT(*) as cnt FROM events WHERE category_id = ?";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$id]);
+            $row = $stmt->fetch();
+            if ($row && intval($row['cnt']) > 0) {
+                throw new Exception("Cannot delete category with existing events.");
+            }
+
+            $sql = "DELETE FROM event_categories WHERE id = ?";
+            $stmt = $this->db->prepare($sql);
+            return $stmt->execute([$id]);
+        } catch (PDOException $e) {
+            throw new Exception("Error deleting category: " . $e->getMessage());
         }
     }
 }

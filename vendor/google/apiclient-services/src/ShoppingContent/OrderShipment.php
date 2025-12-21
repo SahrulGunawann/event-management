@@ -1,0 +1,121 @@
+<?php
+
+
+namespace Google\Service\ShoppingContent;
+
+class OrderShipment extends \Google\Collection
+{
+  protected $collection_key = 'lineItems';
+  
+  public $carrier;
+  
+  public $creationDate;
+  
+  public $deliveryDate;
+  
+  public $id;
+  protected $lineItemsType = OrderShipmentLineItemShipment::class;
+  protected $lineItemsDataType = 'array';
+  protected $scheduledDeliveryDetailsType = OrderShipmentScheduledDeliveryDetails::class;
+  protected $scheduledDeliveryDetailsDataType = '';
+  
+  public $shipmentGroupId;
+  
+  public $status;
+  
+  public $trackingId;
+
+  
+  public function setCarrier($carrier)
+  {
+    $this->carrier = $carrier;
+  }
+  
+  public function getCarrier()
+  {
+    return $this->carrier;
+  }
+  
+  public function setCreationDate($creationDate)
+  {
+    $this->creationDate = $creationDate;
+  }
+  
+  public function getCreationDate()
+  {
+    return $this->creationDate;
+  }
+  
+  public function setDeliveryDate($deliveryDate)
+  {
+    $this->deliveryDate = $deliveryDate;
+  }
+  
+  public function getDeliveryDate()
+  {
+    return $this->deliveryDate;
+  }
+  
+  public function setId($id)
+  {
+    $this->id = $id;
+  }
+  
+  public function getId()
+  {
+    return $this->id;
+  }
+  
+  public function setLineItems($lineItems)
+  {
+    $this->lineItems = $lineItems;
+  }
+  
+  public function getLineItems()
+  {
+    return $this->lineItems;
+  }
+  
+  public function setScheduledDeliveryDetails(OrderShipmentScheduledDeliveryDetails $scheduledDeliveryDetails)
+  {
+    $this->scheduledDeliveryDetails = $scheduledDeliveryDetails;
+  }
+  
+  public function getScheduledDeliveryDetails()
+  {
+    return $this->scheduledDeliveryDetails;
+  }
+  
+  public function setShipmentGroupId($shipmentGroupId)
+  {
+    $this->shipmentGroupId = $shipmentGroupId;
+  }
+  
+  public function getShipmentGroupId()
+  {
+    return $this->shipmentGroupId;
+  }
+  
+  public function setStatus($status)
+  {
+    $this->status = $status;
+  }
+  
+  public function getStatus()
+  {
+    return $this->status;
+  }
+  
+  public function setTrackingId($trackingId)
+  {
+    $this->trackingId = $trackingId;
+  }
+  
+  public function getTrackingId()
+  {
+    return $this->trackingId;
+  }
+}
+
+
+class_alias(OrderShipment::class, 'Google_Service_ShoppingContent_OrderShipment');

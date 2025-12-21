@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DiscoveryEngine;
+
+class GoogleCloudDiscoveryengineV1betaDisableAdvancedSiteSearchResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDiscoveryengineV1betaDisableAdvancedSiteSearchResponse::class, 'Google_Service_DiscoveryEngine_GoogleCloudDiscoveryengineV1betaDisableAdvancedSiteSearchResponse');

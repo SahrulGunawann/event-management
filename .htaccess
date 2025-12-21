@@ -1,0 +1,13 @@
+# Ensure index.php is used for directory root
+
+DirectoryIndex index.php
+
+# Basic rewrite to serve existing files and pass other requests to index.php (optional)
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /event-management/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L]
+</IfModule>

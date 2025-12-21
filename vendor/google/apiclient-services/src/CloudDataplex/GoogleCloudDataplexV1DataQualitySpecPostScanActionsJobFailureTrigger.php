@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\CloudDataplex;
+
+class GoogleCloudDataplexV1DataQualitySpecPostScanActionsJobFailureTrigger extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDataplexV1DataQualitySpecPostScanActionsJobFailureTrigger::class, 'Google_Service_CloudDataplex_GoogleCloudDataplexV1DataQualitySpecPostScanActionsJobFailureTrigger');

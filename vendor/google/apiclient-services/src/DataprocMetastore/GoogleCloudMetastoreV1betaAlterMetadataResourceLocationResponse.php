@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DataprocMetastore;
+
+class GoogleCloudMetastoreV1betaAlterMetadataResourceLocationResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudMetastoreV1betaAlterMetadataResourceLocationResponse::class, 'Google_Service_DataprocMetastore_GoogleCloudMetastoreV1betaAlterMetadataResourceLocationResponse');

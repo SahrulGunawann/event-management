@@ -1,0 +1,84 @@
+<?php
+
+
+namespace Google\Service\Container;
+
+class MasterAuth extends \Google\Model
+{
+  
+  public $clientCertificate;
+  protected $clientCertificateConfigType = ClientCertificateConfig::class;
+  protected $clientCertificateConfigDataType = '';
+  
+  public $clientKey;
+  
+  public $clusterCaCertificate;
+  
+  public $password;
+  
+  public $username;
+
+  
+  public function setClientCertificate($clientCertificate)
+  {
+    $this->clientCertificate = $clientCertificate;
+  }
+  
+  public function getClientCertificate()
+  {
+    return $this->clientCertificate;
+  }
+  
+  public function setClientCertificateConfig(ClientCertificateConfig $clientCertificateConfig)
+  {
+    $this->clientCertificateConfig = $clientCertificateConfig;
+  }
+  
+  public function getClientCertificateConfig()
+  {
+    return $this->clientCertificateConfig;
+  }
+  
+  public function setClientKey($clientKey)
+  {
+    $this->clientKey = $clientKey;
+  }
+  
+  public function getClientKey()
+  {
+    return $this->clientKey;
+  }
+  
+  public function setClusterCaCertificate($clusterCaCertificate)
+  {
+    $this->clusterCaCertificate = $clusterCaCertificate;
+  }
+  
+  public function getClusterCaCertificate()
+  {
+    return $this->clusterCaCertificate;
+  }
+  
+  public function setPassword($password)
+  {
+    $this->password = $password;
+  }
+  
+  public function getPassword()
+  {
+    return $this->password;
+  }
+  
+  public function setUsername($username)
+  {
+    $this->username = $username;
+  }
+  
+  public function getUsername()
+  {
+    return $this->username;
+  }
+}
+
+
+class_alias(MasterAuth::class, 'Google_Service_Container_MasterAuth');

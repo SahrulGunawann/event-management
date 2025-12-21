@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DisplayVideo;
+
+class AdPolicyTopicConstraintAdPolicyGlobalCertificateMissingConstraint extends \Google\Model
+{
+}
+
+
+class_alias(AdPolicyTopicConstraintAdPolicyGlobalCertificateMissingConstraint::class, 'Google_Service_DisplayVideo_AdPolicyTopicConstraintAdPolicyGlobalCertificateMissingConstraint');

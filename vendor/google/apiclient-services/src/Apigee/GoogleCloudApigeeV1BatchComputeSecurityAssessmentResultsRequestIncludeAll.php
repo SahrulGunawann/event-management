@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Apigee;
+
+class GoogleCloudApigeeV1BatchComputeSecurityAssessmentResultsRequestIncludeAll extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudApigeeV1BatchComputeSecurityAssessmentResultsRequestIncludeAll::class, 'Google_Service_Apigee_GoogleCloudApigeeV1BatchComputeSecurityAssessmentResultsRequestIncludeAll');

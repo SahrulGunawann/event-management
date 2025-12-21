@@ -1,0 +1,120 @@
+<?php
+
+
+namespace Google\Service\Cloudchannel;
+
+class GoogleTypeDateTime extends \Google\Model
+{
+  
+  public $day;
+  
+  public $hours;
+  
+  public $minutes;
+  
+  public $month;
+  
+  public $nanos;
+  
+  public $seconds;
+  protected $timeZoneType = GoogleTypeTimeZone::class;
+  protected $timeZoneDataType = '';
+  
+  public $utcOffset;
+  
+  public $year;
+
+  
+  public function setDay($day)
+  {
+    $this->day = $day;
+  }
+  
+  public function getDay()
+  {
+    return $this->day;
+  }
+  
+  public function setHours($hours)
+  {
+    $this->hours = $hours;
+  }
+  
+  public function getHours()
+  {
+    return $this->hours;
+  }
+  
+  public function setMinutes($minutes)
+  {
+    $this->minutes = $minutes;
+  }
+  
+  public function getMinutes()
+  {
+    return $this->minutes;
+  }
+  
+  public function setMonth($month)
+  {
+    $this->month = $month;
+  }
+  
+  public function getMonth()
+  {
+    return $this->month;
+  }
+  
+  public function setNanos($nanos)
+  {
+    $this->nanos = $nanos;
+  }
+  
+  public function getNanos()
+  {
+    return $this->nanos;
+  }
+  
+  public function setSeconds($seconds)
+  {
+    $this->seconds = $seconds;
+  }
+  
+  public function getSeconds()
+  {
+    return $this->seconds;
+  }
+  
+  public function setTimeZone(GoogleTypeTimeZone $timeZone)
+  {
+    $this->timeZone = $timeZone;
+  }
+  
+  public function getTimeZone()
+  {
+    return $this->timeZone;
+  }
+  
+  public function setUtcOffset($utcOffset)
+  {
+    $this->utcOffset = $utcOffset;
+  }
+  
+  public function getUtcOffset()
+  {
+    return $this->utcOffset;
+  }
+  
+  public function setYear($year)
+  {
+    $this->year = $year;
+  }
+  
+  public function getYear()
+  {
+    return $this->year;
+  }
+}
+
+
+class_alias(GoogleTypeDateTime::class, 'Google_Service_Cloudchannel_GoogleTypeDateTime');

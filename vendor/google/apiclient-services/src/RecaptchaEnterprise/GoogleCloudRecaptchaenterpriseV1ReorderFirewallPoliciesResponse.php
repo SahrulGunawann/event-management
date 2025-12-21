@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\RecaptchaEnterprise;
+
+class GoogleCloudRecaptchaenterpriseV1ReorderFirewallPoliciesResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudRecaptchaenterpriseV1ReorderFirewallPoliciesResponse::class, 'Google_Service_RecaptchaEnterprise_GoogleCloudRecaptchaenterpriseV1ReorderFirewallPoliciesResponse');

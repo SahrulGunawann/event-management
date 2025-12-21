@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1QueryPerformanceOverviewMetadata extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1QueryPerformanceOverviewMetadata::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1QueryPerformanceOverviewMetadata');

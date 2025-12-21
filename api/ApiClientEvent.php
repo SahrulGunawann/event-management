@@ -1,5 +1,6 @@
 <?php
-require_once 'config.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../config/config.php';
 
 class ApiClientEvent {
     private $db;
@@ -21,7 +22,7 @@ class ApiClientEvent {
                 return $cached;
             }
             
-            // Build search URL with proper parameters
+            
             $url = $this->baseUrl . '/events/search/';
             $params = [];
             
@@ -33,34 +34,21 @@ class ApiClientEvent {
                 $params['location.address'] = $location;
             }
             
-            // Add default parameters
+            
             $params['expand'] = 'venue';
-            $params['size'] = 10; // Limit to 10 results
+            $params['size'] = 10; 
             
             $url .= '?' . http_build_query($params);
             
-            $ch = curl_init();
-            curl_setopt_array($ch, [
-                CURLOPT_URL => $url,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 30,
-                CURLOPT_HTTPHEADER => [
-                    'Authorization: Bearer ' . $this->eventbriteApiKey,
-                    'Content-Type: application/json'
-                ],
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_USERAGENT => 'Event-Management-System/1.0'
+            list($httpCode, $response, $error) = $this->httpGetWithHeaders($url, [
+                'Authorization: Bearer ' . $this->eventbriteApiKey,
+                'Content-Type: application/json'
             ]);
-            
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error = curl_error($ch);
-            curl_close($ch);
-            
+
             if ($error) {
-                throw new Exception("CURL error: " . $error);
+                throw new Exception("HTTP request error: " . $error);
             }
-            
+
             if ($httpCode !== 200) {
                 $errorMessage = "Eventbrite API request failed with status: $httpCode";
                 
@@ -91,7 +79,7 @@ class ApiClientEvent {
                 throw new Exception("Invalid JSON response: " . json_last_error_msg());
             }
             
-            // Cache the response for 1 hour
+            
             $this->cacheData('eventbrite', $cacheKey, $data, 3600);
             
             return $data;
@@ -117,28 +105,15 @@ class ApiClientEvent {
             
             $url .= '?' . http_build_query($params);
             
-            $ch = curl_init();
-            curl_setopt_array($ch, [
-                CURLOPT_URL => $url,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 30,
-                CURLOPT_HTTPHEADER => [
-                    'Authorization: Bearer ' . $this->eventbriteApiKey,
-                    'Content-Type: application/json'
-                ],
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_USERAGENT => 'Event-Management-System/1.0'
+            list($httpCode, $response, $error) = $this->httpGetWithHeaders($url, [
+                'Authorization: Bearer ' . $this->eventbriteApiKey,
+                'Content-Type: application/json'
             ]);
-            
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error = curl_error($ch);
-            curl_close($ch);
-            
+
             if ($error) {
-                throw new Exception("CURL error: " . $error);
+                throw new Exception("HTTP request error: " . $error);
             }
-            
+
             if ($httpCode !== 200) {
                 throw new Exception("Failed to get Eventbrite event details: HTTP $httpCode");
             }
@@ -149,7 +124,7 @@ class ApiClientEvent {
                 throw new Exception("Invalid JSON response: " . json_last_error_msg());
             }
             
-            // Cache for 30 minutes
+            
             $this->cacheData('eventbrite', $cacheKey, $data, 1800);
             
             return $data;
@@ -158,13 +133,56 @@ class ApiClientEvent {
             throw new Exception("Error fetching Eventbrite event details: " . $e->getMessage());
         }
     }
+
+    /**
+     * Simple HTTP GET using file_get_contents stream context, returns [httpCode, body, error]
+     */
+    private function httpGetWithHeaders($url, $headers = []) {
+        $opts = [
+            'http' => [
+                'method' => 'GET',
+                'header' => implode("\r\n", $headers),
+                'timeout' => 30,
+                'ignore_errors' => true,
+                'user_agent' => 'Event-Management-System/1.0'
+            ],
+            'ssl' => [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+            ]
+        ];
+
+        $context = stream_context_create($opts);
+        set_error_handler(function($severity, $message) {
+            // capture warnings from file_get_contents
+        });
+        $body = @file_get_contents($url, false, $context);
+        restore_error_handler();
+
+        $httpCode = 0;
+        $error = null;
+        if (isset($http_response_header) && is_array($http_response_header)) {
+            foreach ($http_response_header as $h) {
+                if (preg_match('#HTTP/\d+\.\d+\s+(\d{3})#', $h, $m)) {
+                    $httpCode = intval($m[1]);
+                    break;
+                }
+            }
+        }
+
+        if ($body === false) {
+            $error = 'Request failed';
+        }
+
+        return [$httpCode, $body, $error];
+    }
     
     public function syncEventbriteEvent($eventbriteId, $organizerId) {
         try {
-            // First get event details from Eventbrite
+            
             $eventData = $this->getEventbriteEventDetails($eventbriteId);
             
-            // Map Eventbrite data to our format
+            
             $mappedData = [
                 'title' => $eventData['name']['text'] ?? 'Untitled Event',
                 'description' => strip_tags($eventData['description']['text'] ?? ''),
@@ -182,13 +200,13 @@ class ApiClientEvent {
                 'eventbrite_id' => $eventbriteId
             ];
             
-            // Check if event already exists
+            
             $stmt = $this->db->prepare("SELECT id FROM events WHERE eventbrite_id = ?");
             $stmt->execute([$eventbriteId]);
             $existingEvent = $stmt->fetch();
             
             if ($existingEvent) {
-                // Update existing event
+                
                 $sql = "UPDATE events SET title = ?, description = ?, category_id = ?, location = ?, 
                         max_participants = ?, start_date = ?, end_date = ?, registration_deadline = ?, 
                         image = ?, status = ?, event_type = ?, meeting_link = ?, updated_at = CURRENT_TIMESTAMP
@@ -213,7 +231,7 @@ class ApiClientEvent {
                 
                 return $existingEvent['id'];
             } else {
-                // Create new event
+                
                 $sql = "INSERT INTO events (title, description, category_id, organizer_id, location, 
                         max_participants, start_date, end_date, registration_deadline, image, status, 
                         event_type, meeting_link, eventbrite_id) 
@@ -246,29 +264,29 @@ class ApiClientEvent {
     }
     
     private function mapEventbriteCategory($eventbriteCategoryId) {
-        // Map Eventbrite categories to our local categories
+        
         $categoryMap = [
-            101 => 1, // Business -> Seminar
-            102 => 1, // Science & Tech -> Seminar
-            103 => 2, // Music & Audio -> Workshop
-            104 => 4, // Film, Media & Entertainment -> Cultural
-            105 => 3, // Sports & Fitness -> Sports
-            106 => 7, // Health & Wellness -> Career
-            107 => 4, // Food & Drink -> Cultural
-            108 => 6, // Charity & Causes -> Social
-            109 => 8, // Family & Education -> Volunteer
-            110 => 6, // Seasonal & Holiday -> Social
-            111 => 3, // Government & Politics -> Sports
-            112 => 7, // Fashion -> Career
-            113 => 4, // Home & Lifestyle -> Cultural
-            114 => 2, // Auto, Boat & Air -> Workshop
-            115 => 3, // Hobbies -> Sports
-            116 => 6, // School Activities -> Social
-            117 => 7, // Community -> Career
-            118 => 4, // Other -> Cultural
+            101 => 1, 
+            102 => 1, 
+            103 => 2, 
+            104 => 4, 
+            105 => 3, 
+            106 => 7, 
+            107 => 4, 
+            108 => 6, 
+            109 => 8, 
+            110 => 6, 
+            111 => 3, 
+            112 => 7, 
+            113 => 4, 
+            114 => 2, 
+            115 => 3, 
+            116 => 6, 
+            117 => 7, 
+            118 => 4, 
         ];
         
-        return $categoryMap[$eventbriteCategoryId] ?? 4; // Default to Cultural
+        return $categoryMap[$eventbriteCategoryId] ?? 4; 
     }
     
     private function getEventbriteLocation($eventData) {
@@ -302,16 +320,16 @@ class ApiClientEvent {
         try {
             $expiresAt = date('Y-m-d H:i:s', time() + $ttl);
             
-            // Delete existing cache entry
+            
             $stmt = $this->db->prepare("DELETE FROM api_cache WHERE api_name = ? AND cache_key = ?");
             $stmt->execute([$apiName, $cacheKey]);
             
-            // Insert new cache entry
+            
             $stmt = $this->db->prepare("INSERT INTO api_cache (api_name, cache_key, response_data, expires_at) VALUES (?, ?, ?, ?)");
             $stmt->execute([$apiName, $cacheKey, json_encode($data), $expiresAt]);
             
         } catch (Exception $e) {
-            // Log error but don't throw - caching shouldn't break the main functionality
+            
             error_log("Cache error: " . $e->getMessage());
         }
     }

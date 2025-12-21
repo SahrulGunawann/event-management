@@ -1,50 +1,48 @@
 <?php
-session_start();
-require_once 'config.php';
-require_once 'models/Event.php';
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/models/Event.php';
 
 requireLogin();
 
 $event = new Event();
 
-// Get event statistics for charts
 try {
-    // Get participant count per event for bar chart
-    $stmt = getDBConnection()->prepare("
-        SELECT e.title, ec.name as category, COUNT(ep.id) as participant_count
-        FROM events e
-        LEFT JOIN event_categories ec ON e.category_id = ec.id
-        LEFT JOIN event_participants ep ON e.id = ep.event_id AND ep.status != 'cancelled'
-        WHERE e.status = 'published'
-        GROUP BY e.id, e.title, ec.name
-        ORDER BY participant_count DESC
-        LIMIT 10
-    ");
-    $stmt->execute();
-    $participantData = $stmt->fetchAll();
-    
-    // Get events per month for time series
-    $stmt = getDBConnection()->prepare("
-        SELECT DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(*) as event_count
-        FROM events
-        WHERE status = 'published' AND start_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
-        GROUP BY DATE_FORMAT(start_date, '%Y-%m')
-        ORDER BY month ASC
-    ");
-    $stmt->execute();
-    $monthlyData = $stmt->fetchAll();
-    
-    // Get category distribution for pie chart
-    $stmt = getDBConnection()->prepare("
-        SELECT ec.name, ec.color, COUNT(e.id) as event_count
-        FROM event_categories ec
-        LEFT JOIN events e ON ec.id = e.category_id AND e.status = 'published'
-        GROUP BY ec.id, ec.name, ec.color
-        ORDER BY event_count DESC
-    ");
-    $stmt->execute();
-    $categoryData = $stmt->fetchAll();
-    
+    require_once __DIR__ . '/services/AnalyticsService.php';
+    $analytics = new AnalyticsService(getDBConnection());
+
+    $rawParticipants = $analytics->getParticipantsPerEvent(10);
+    $participantData = array_map(function($r) {
+        return [
+            'id' => $r['id'] ?? null,
+            'title' => $r['title'] ?? 'Untitled',
+            'participant_count' => isset($r['participants']) ? (int)$r['participants'] : (int)($r['participant_count'] ?? 0),
+            'category' => $r['category'] ?? null
+        ];
+    }, $rawParticipants);
+
+    // Sort by participant_count descending so top performing events appear first
+    usort($participantData, function($a, $b) {
+        return $b['participant_count'] <=> $a['participant_count'];
+    });
+
+    // Precompute max participants for progress bar calculations (avoid division by zero)
+    $maxParticipants = !empty($participantData) ? max(array_column($participantData, 'participant_count')) : 1;
+
+    $monthlySeries = $analytics->getEventsPerMonth(12);
+    $monthlyData = [];
+    foreach ($monthlySeries['labels'] as $i => $label) {
+        $monthlyData[] = ['month' => $label, 'event_count' => $monthlySeries['data'][$i] ?? 0];
+    }
+
+    $rawCategories = $analytics->getCategoryDistribution();
+    $categoryData = array_map(function($c) {
+        return ['name' => $c['category'], 'color' => '#' . substr(md5($c['category']), 0, 6), 'event_count' => (int)$c['count']];
+    }, $rawCategories);
+
 } catch (Exception $e) {
     $error = $e->getMessage();
     $participantData = [];
@@ -60,134 +58,160 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytics - Sistem Manajemen Event Mahasiswa</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="assets/css/app.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
             background: #f8f9fa;
         }
-        .sidebar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            border-radius: 10px;
-            margin: 2px 0;
-            transition: all 0.3s;
-            text-decoration: none;
-            display: block;
-            padding: 10px 15px;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background: rgba(255,255,255,0.1);
-            color: white;
-        }
-        .logout-btn {
-            background: rgba(220, 53, 69, 0.1);
-            border: 1px solid rgba(220, 53, 69, 0.3);
-            color: #dc3545;
-        }
-        .logout-btn:hover {
-            background: rgba(220, 53, 69, 0.2);
-            color: #dc3545;
-        }
+
         .main-content {
             padding: 2rem;
         }
+        @media (max-width: 767px) {
+            .main-content {
+                padding: 1rem;
+            }
+        }
+        
+        /* Stats card styling */
+        .stats-row > [class*='col-'] { display: flex; }
+        .stats-row .stats-card { width: 100%; height: 100%; }
+        
+        .stats-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 180ms ease, box-shadow 180ms ease;
+            will-change: transform;
+        }
+        
+        .stats-card:hover,
+        .stats-card:focus-within {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.12);
+        }
+        
+        .stats-card:active {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+        
+        .stats-card h6 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stats-card h3 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stats-card small {
+            font-size: 0.75rem;
+        }
+        
+        /* Chart container styling */
+        .chart-container {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 1.5rem;
+        }
+        
+        .chart-container h5 {
+            font-weight: 600;
+            color: #1a202c;
+        }
+        
         .chart-container canvas {
-            flex: 1;
             max-height: 300px;
         }
-        .stats-card {
-            background: white;
-            border-radius: 15px;
-            padding: 1.5rem;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            border-left: 4px solid;
-            margin-bottom: 1rem;
+        
+        .chart-container .table-responsive {
+            max-height: 400px;
+            overflow: auto;
         }
-        .stats-card.primary { border-left-color: #007bff; }
-        .stats-card.success { border-left-color: #28a745; }
-        .stats-card.warning { border-left-color: #ffc107; }
-        .stats-card.info { border-left-color: #17a2b8; }
-        .stats-card.danger { border-left-color: #dc3545; }
+        
+        .chart-container .table-responsive thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .chart-container .table {
+            margin-bottom: 0;
+        }
+        
+        @media (max-width: 767px) {
+            .stats-card {
+                padding: 0.75rem;
+                font-size: 0.9rem;
+                min-height: 100px;
+            }
+            .stats-card .d-flex { gap: 0.5rem; }
+            .stats-card .ms-3 {
+                width: 32px;
+                height: 32px;
+                margin-left: 0.5rem !important;
+            }
+            .stats-card h6 {
+                font-size: 0.65rem;
+                margin-bottom: 0.25rem;
+            }
+            .stats-card h3 {
+                font-size: 1.25rem;
+                margin-bottom: 0.25rem;
+            }
+            .stats-card small {
+                font-size: 0.6rem;
+            }
+            .stats-card .fa-2x {
+                font-size: 1.15rem !important;
+            }
+            .chart-container {
+                padding: 1rem;
+            }
+            .chart-container h5 {
+                font-size: 1rem;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container canvas {
+                max-height: 350px;
+            }
+        }
+        
+        @media (min-width: 1200px) {
+            .chart-container canvas {
+                max-height: 400px;
+            }
+        }
     </style>
 </head>
 <body>
+    <?php include __DIR__ . '/partials/navbar.php'; ?>
+    
     <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-calendar-alt fa-3x mb-3"></i>
-                        <h5>Event Management</h5>
-                        <small class="text-white-50">Welcome, <?= $_SESSION['full_name'] ?></small>
-                    </div>
-                    
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link" href="dashboard.php">
-                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="events.php">
-                                <i class="fas fa-calendar me-2"></i>All Events
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="my-events.php">
-                                <i class="fas fa-list me-2"></i>My Events
-                            </a>
-                        </li>
-                        <?php if ($_SESSION['role'] === 'admin'): ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="event-create.php">
-                                <i class="fas fa-plus-circle me-2"></i>Create Event
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="analytics.php">
-                                <i class="fas fa-chart-bar me-2"></i>Analytics
-                            </a>
-                        </li>
-                        <?php endif; ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="notifications.php">
-                                <i class="fas fa-bell me-2"></i>Notifications
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="profile.php">
-                                <i class="fas fa-user me-2"></i>Profile
-                            </a>
-                        </li>
-                        <li class="nav-item mt-3">
-                            <a class="nav-link logout-btn" href="auth.php?action=logout">
-                                <i class="fas fa-sign-out-alt me-2"></i>Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-
-            <!-- Main Content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">Analytics Dashboard</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="btn-group me-2">
-                            <button type="button" class="btn btn-outline-primary" onclick="exportCSV()">
-                                <i class="fas fa-download me-1"></i>Export CSV
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary" onclick="refreshCharts()">
-                                <i class="fas fa-sync-alt me-1"></i>Refresh
-                            </button>
-                        </div>
+        <main class="main-content">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Analytics Dashboard</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                                <a href="analytics-export.php" class="btn btn-outline-primary">
+                                    <i class="fas fa-download me-1"></i>Export CSV
+                                </a>
+                            </div>
                     </div>
                 </div>
 
@@ -198,10 +222,9 @@ try {
                     </div>
                 <?php endif; ?>
 
-                <!-- Summary Cards -->
-                <div class="row mb-4">
-                    <div class="col-xl-3 col-md-6 mb-3">
-                        <div class="stats-card primary">
+                <div class="row mb-4 stats-row">
+                    <div class="col-6 col-md-6 col-xl-3 mb-3">
+                        <div class="stats-card primary h-100">
                             <div class="d-flex align-items-center">
                                 <div class="flex-grow-1">
                                     <h6 class="text-muted mb-2">Total Events</h6>
@@ -216,8 +239,8 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="col-xl-3 col-md-6 mb-3">
-                        <div class="stats-card success">
+                    <div class="col-6 col-md-6 col-xl-3 mb-3">
+                        <div class="stats-card success h-100">
                             <div class="d-flex align-items-center">
                                 <div class="flex-grow-1">
                                     <h6 class="text-muted mb-2">Total Participants</h6>
@@ -232,8 +255,8 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="col-xl-3 col-md-6 mb-3">
-                        <div class="stats-card warning">
+                    <div class="col-6 col-md-6 col-xl-3 mb-3">
+                        <div class="stats-card warning h-100">
                             <div class="d-flex align-items-center">
                                 <div class="flex-grow-1">
                                     <h6 class="text-muted mb-2">Avg Participants</h6>
@@ -250,8 +273,8 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="col-xl-3 col-md-6 mb-3">
-                        <div class="stats-card info">
+                    <div class="col-6 col-md-6 col-xl-3 mb-3">
+                        <div class="stats-card info h-100">
                             <div class="d-flex align-items-center">
                                 <div class="flex-grow-1">
                                     <h6 class="text-muted mb-2">Active Categories</h6>
@@ -268,9 +291,7 @@ try {
                     </div>
                 </div>
 
-                <!-- Charts Row 1 -->
                 <div class="row">
-                    <!-- Participants per Event (Bar Chart) -->
                     <div class="col-lg-8 mb-4">
                         <div class="chart-container">
                             <h5 class="mb-4">
@@ -280,7 +301,6 @@ try {
                         </div>
                     </div>
 
-                    <!-- Category Distribution (Pie Chart) -->
                     <div class="col-lg-4 mb-4">
                         <div class="chart-container">
                             <h5 class="mb-4">
@@ -291,9 +311,7 @@ try {
                     </div>
                 </div>
 
-                <!-- Charts Row 2 -->
                 <div class="row">
-                    <!-- Events per Month (Time Series) -->
                     <div class="col-12 mb-4">
                         <div class="chart-container">
                             <h5 class="mb-4">
@@ -304,7 +322,6 @@ try {
                     </div>
                 </div>
 
-                <!-- Top Events Table -->
                 <div class="row">
                     <div class="col-12">
                         <div class="chart-container">
@@ -316,25 +333,25 @@ try {
                                     <thead>
                                         <tr>
                                             <th>Event Title</th>
-                                            <th>Category</th>
+                                            <th class="d-none d-sm-table-cell">Category</th>
                                             <th>Participants</th>
-                                            <th>Date</th>
-                                            <th>Performance</th>
+                                            <th class="d-none d-sm-table-cell">Date</th>
+                                            <th class="d-none d-sm-table-cell">Performance</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach (array_slice($participantData, 0, 10) as $event): ?>
                                             <tr>
                                                 <td><?= $event['title'] ?></td>
-                                                <td><span class="badge bg-primary"><?= $event['category'] ?? 'No Category' ?></span></td>
+                                                <td class="d-none d-sm-table-cell"><span class="badge bg-primary"><?= $event['category'] ?? 'No Category' ?></span></td>
                                                 <td>
                                                     <strong><?= $event['participant_count'] ?></strong>
-                                                    <div class="progress" style="height: 4px;">
-                                                        <div class="progress-bar" style="width: <?= min(100, ($event['participant_count'] / max(array_column($participantData, 'participant_count'))) * 100) ?>%"></div>
-                                                    </div>
+                                                        <div class="progress" style="height: 4px;">
+                                                            <div class="progress-bar" style="width: <?= min(100, ($event['participant_count'] / $maxParticipants) * 100) ?>%"></div>
+                                                        </div>
                                                 </td>
-                                                <td><?= date('M d, Y') ?></td>
-                                                <td>
+                                                <td class="d-none d-sm-table-cell"><?= date('M d, Y') ?></td>
+                                                <td class="d-none d-sm-table-cell">
                                                     <span class="badge bg-success">Excellent</span>
                                                 </td>
                                             </tr>
@@ -345,20 +362,17 @@ try {
                         </div>
                     </div>
                 </div>
-            </main>
-        </div>
+        </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/chart-animate.js"></script>
     <script>
-        // Chart data from PHP
         const participantData = <?= json_encode($participantData) ?>;
         const monthlyData = <?= json_encode($monthlyData) ?>;
         const categoryData = <?= json_encode($categoryData) ?>;
-
-        // Participants per Event - Bar Chart
         const participantsCtx = document.getElementById('participantsChart').getContext('2d');
-        new Chart(participantsCtx, {
+        const participantsChart = new Chart(participantsCtx, {
             type: 'bar',
             data: {
                 labels: participantData.map(e => e.title.length > 20 ? e.title.substring(0, 20) + '...' : e.title),
@@ -380,6 +394,11 @@ try {
                             display: true,
                             text: 'Number of Participants'
                         }
+                        ,
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0
+                        }
                     },
                     x: {
                         title: {
@@ -395,10 +414,10 @@ try {
                 }
             }
         });
+        if (typeof animateChartOnVisible === 'function') animateChartOnVisible(document.getElementById('participantsChart'), participantsChart);
 
-        // Category Distribution - Pie Chart
         const categoryCtx = document.getElementById('categoryChart').getContext('2d');
-        new Chart(categoryCtx, {
+        const categoryChart = new Chart(categoryCtx, {
             type: 'doughnut',
             data: {
                 labels: categoryData.map(c => c.name),
@@ -419,10 +438,10 @@ try {
                 }
             }
         });
+        if (typeof animateChartOnVisible === 'function') animateChartOnVisible(document.getElementById('categoryChart'), categoryChart);
 
-        // Events per Month - Time Series Line Chart
         const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
-        new Chart(monthlyCtx, {
+        const monthlyChart = new Chart(monthlyCtx, {
             type: 'line',
             data: {
                 labels: monthlyData.map(m => {
@@ -449,6 +468,11 @@ try {
                             display: true,
                             text: 'Number of Events'
                         }
+                        ,
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0
+                        }
                     },
                     x: {
                         title: {
@@ -464,28 +488,14 @@ try {
                 }
             }
         });
+        if (typeof animateChartOnVisible === 'function') animateChartOnVisible(document.getElementById('monthlyChart'), monthlyChart);
 
-        // Export CSV function
-        function exportCSV() {
-            let csv = 'Event Title,Category,Participants,Date\n';
-            
-            participantData.forEach(event => {
-                csv += `"${event.title}","${event.category || 'No Category'}",${event.participant_count},"${new Date().toLocaleDateString()}"\n`;
-            });
-            
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'event_analytics_' + new Date().toISOString().split('T')[0] + '.csv';
-            a.click();
-            window.URL.revokeObjectURL(url);
-        }
 
-        // Refresh charts
         function refreshCharts() {
             location.reload();
         }
     </script>
+    
+    <?php include __DIR__ . '/partials/footer.php'; ?>
 </body>
 </html>

@@ -1,0 +1,36 @@
+<?php
+
+
+namespace Google\Service\YouTubeAnalytics;
+
+class GroupItemResource extends \Google\Model
+{
+  
+  public $id;
+  
+  public $kind;
+
+  
+  public function setId($id)
+  {
+    $this->id = $id;
+  }
+  
+  public function getId()
+  {
+    return $this->id;
+  }
+  
+  public function setKind($kind)
+  {
+    $this->kind = $kind;
+  }
+  
+  public function getKind()
+  {
+    return $this->kind;
+  }
+}
+
+
+class_alias(GroupItemResource::class, 'Google_Service_YouTubeAnalytics_GroupItemResource');

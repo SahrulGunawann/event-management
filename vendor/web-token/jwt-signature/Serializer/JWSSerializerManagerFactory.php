@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+
+
+namespace Jose\Component\Signature\Serializer;
+
+use InvalidArgumentException;
+
+class JWSSerializerManagerFactory
+{
+    
+    private $serializers = [];
+
+    
+    public function create(array $names): JWSSerializerManager
+    {
+        $serializers = [];
+        foreach ($names as $name) {
+            if (!isset($this->serializers[$name])) {
+                throw new InvalidArgumentException(sprintf('Unsupported serializer "%s".', $name));
+            }
+            $serializers[] = $this->serializers[$name];
+        }
+
+        return new JWSSerializerManager($serializers);
+    }
+
+    
+    public function names(): array
+    {
+        return array_keys($this->serializers);
+    }
+
+    
+    public function all(): array
+    {
+        return $this->serializers;
+    }
+
+    public function add(JWSSerializer $serializer): void
+    {
+        $this->serializers[$serializer->name()] = $serializer;
+    }
+}

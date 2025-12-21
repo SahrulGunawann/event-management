@@ -1,9 +1,39 @@
 <?php
-session_start();
-require_once 'config.php';
-require_once 'models/Event.php';
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/config/config.php';
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/models/Event.php';
 
 requireLogin();
+
+
+function normalize_redirect_target($target, $default = 'events.php')
+{
+    $target = trim((string)$target);
+    if ($target === '') return $default;
+
+    $base = Config::get('app')['base_url'] ?? '';
+
+    
+    if (preg_match('#^https?://#i', $target)) {
+        if ($base) {
+            $baseParts = parse_url($base);
+            $tParts = parse_url($target);
+            if (($baseParts['host'] ?? '') === ($tParts['host'] ?? '')) {
+                $path = $tParts['path'] ?? '/';
+                $query = isset($tParts['query']) ? '?' . $tParts['query'] : '';
+                return ltrim($path, '/') . $query;
+            }
+        }
+        
+        return $default;
+    }
+
+    
+    return ltrim($target, '/');
+}
 
 $event = new Event();
 $category = new EventCategory();
@@ -11,8 +41,18 @@ $participant = new EventParticipant();
 
 $categories = $category->getAll();
 
-// Handle form submissions
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    
+    $csrf = $_POST['csrf_token'] ?? '';
+    if (!verifyCSRFToken($csrf)) {
+        $_SESSION['error'] = 'Invalid CSRF token. Please try again.';
+        
+        $back = $_SERVER['HTTP_REFERER'] ?? 'events.php';
+        $back = normalize_redirect_target($back, 'events.php');
+        redirect($back);
+    }
+
     try {
         if (isset($_POST['action'])) {
             switch ($_POST['action']) {
@@ -34,6 +74,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ];
                     
                     $event_id = $event->create($data);
+
+                    
+                    try {
+                        $bgScript = __DIR__ . '/scripts/broadcast_event.php';
+                        $cmd = 'php ' . escapeshellarg($bgScript) . ' ' . escapeshellarg($event_id);
+                        if (strtoupper(substr(PHP_OS,0,3)) === 'WIN') {
+                            pclose(popen('start /B ' . $cmd, 'r'));
+                        } else {
+                            exec($cmd . ' > /dev/null 2>&1 &');
+                        }
+                    } catch (Exception $e) {
+                        error_log('Failed to spawn broadcast job: ' . $e->getMessage());
+                    }
+
                     $_SESSION['success'] = "Event created successfully!";
                     redirect("event-view.php?id=$event_id");
                     break;
@@ -69,16 +123,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                 case 'register':
                     $event_id = $_POST['event_id'];
+                    
+                    
+                    $event_data = $event->getById($event_id);
+                    if (!$event_data) {
+                        throw new Exception('Event not found');
+                    }
+                    
+                    
+                    $isCompleted = !empty($event_data['is_completed']);
+                    $isOngoing = !empty($event_data['is_ongoing']);
+                    
+                    if ($isOngoing) {
+                        throw new Exception('Registration is closed because this event is currently happening!');
+                    }
+                    if ($isCompleted) {
+                        throw new Exception('Registration is closed because this event has already ended!');
+                    }
+                    
                     $participant->register($event_id, $_SESSION['user_id'], $_POST['notes'] ?? null);
                     $_SESSION['success'] = "Successfully registered for event!";
                     redirect("event-view.php?id=$event_id");
                     break;
                     
                 case 'unregister':
-                    $event_id = $_POST['event_id'];
-                    $participant->unregister($event_id, $_SESSION['user_id']);
-                    $_SESSION['success'] = "Successfully unregistered from event!";
-                    redirect("event-view.php?id=$event_id");
+                    $event_id = $_POST['event_id'] ?? null;
+                    if (empty($event_id)) {
+                        throw new Exception('Invalid event');
+                    }
+
+                    $affected = $participant->unregister($event_id, $_SESSION['user_id']);
+                    if ($affected > 0) {
+                        $_SESSION['success'] = "Berhasil membatalkan pendaftaran dari acara!";
+                    } else {
+                        
+                        $_SESSION['error'] = "Tidak dapat membatalkan pendaftaran: Anda mungkin belum terdaftar atau sudah membatalkan pendaftaran.";
+
+                        
+                        try {
+                            
+                            $row = $participant->getParticipant($event_id, $_SESSION['user_id']);
+                            error_log("[Unregister Debug] event_id={$event_id} user_id={$_SESSION['user_id']} affected={$affected} row=" . json_encode($row));
+                        } catch (Exception $e) {
+                            error_log("[Unregister Debug] failed to query participant row: " . $e->getMessage());
+                        }
+                    }
+
+                    
+                    $back = $_SERVER['HTTP_REFERER'] ?? null;
+                    if ($back) {
+                        $back = normalize_redirect_target($back, 'my-events.php');
+                        redirect($back);
+                    } else {
+                        redirect('my-events.php');
+                    }
+                    break;
+
+                
+                case 'create_category':
+                    if ($_SESSION['role'] !== 'admin') throw new Exception('Unauthorized');
+                    $name = trim($_POST['name'] ?? '');
+                    if ($name === '') throw new Exception('Category name cannot be empty');
+                    $category->create($name);
+                    $_SESSION['success'] = 'Category created.';
+                    redirect('categories.php');
+                    break;
+
+                case 'update_category':
+                    if ($_SESSION['role'] !== 'admin') throw new Exception('Unauthorized');
+                    $cid = $_POST['category_id'] ?? null;
+                    $name = trim($_POST['name'] ?? '');
+                    if (!$cid || $name === '') throw new Exception('Invalid input');
+                    $category->update($cid, $name);
+                    $_SESSION['success'] = 'Category updated.';
+                    redirect('categories.php');
+                    break;
+
+                case 'delete_category':
+                    if ($_SESSION['role'] !== 'admin') throw new Exception('Unauthorized');
+                    $cid = $_POST['category_id'] ?? null;
+                    if (!$cid) throw new Exception('Invalid category');
+                    $category->delete($cid);
+                    $_SESSION['success'] = 'Category deleted.';
+                    redirect('categories.php');
                     break;
             }
         }
@@ -87,7 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Handle GET requests
+
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['action']) && $_GET['action'] === 'delete') {
         $event_id = $_GET['id'];
