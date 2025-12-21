@@ -1,5 +1,5 @@
 <?php
-// Build upcoming events and chart data for user dashboard
+
 $upcoming_events = [];
 $events_by_date = [];
 if (!empty($all_events) && is_array($all_events)) {
@@ -11,7 +11,7 @@ if (!empty($all_events) && is_array($all_events)) {
     $isOngoing = $startTs && $startTs <= $nowTs && ($endTs === null || $endTs >= $nowTs);
     if ($isFuture || $isOngoing) {
       $upcoming_events[] = $ev;
-      // Add to events by date
+      
       if ($startTs) {
         $dateKey = date('Y-m-d', $startTs);
         if (!isset($events_by_date[$dateKey])) {
@@ -39,7 +39,6 @@ $has_status_data = array_sum($event_status_data) > 0;
 $has_category_data = !empty($category_data);
 ?>
 
-<!-- Statistics Cards -->
 <div class="row mb-4 stats-row">
   <div class="col-md-4 mb-4">
     <div class="stats-card primary">
@@ -91,7 +90,6 @@ $has_category_data = !empty($category_data);
   </div>
 </div>
 
-<!-- Charts and Calendar Row -->
 <div class="row mb-4 align-items-stretch">
   <div class="col-lg-6 mb-4">
     <div class="chart-container h-100">
@@ -146,7 +144,6 @@ $has_category_data = !empty($category_data);
   </div>
 </div>
 
-<!-- Upcoming Events -->
 <div class="row mb-4">
   <div class="col-12">
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -201,7 +198,6 @@ $has_category_data = !empty($category_data);
   </div>
 </div>
 
-<!-- Event Details Modal -->
 <div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-labelledby="eventDetailsModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
@@ -210,14 +206,12 @@ $has_category_data = !empty($category_data);
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="eventDetailsBody">
-        <!-- Events will be populated here -->
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  // Event Status Chart
   (function(){
   const eventStatusCtx = document.getElementById('eventStatusChart');
   if (eventStatusCtx) {
@@ -249,7 +243,6 @@ $has_category_data = !empty($category_data);
     }
   }
 
-  // Calendar with event indicators
   (function() {
     try {
       const titleEl = document.getElementById('calTitle');

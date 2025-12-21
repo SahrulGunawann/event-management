@@ -1,5 +1,5 @@
 <?php
-// Ensure session and config are available when navbar is included from any page
+
 if (session_status() === PHP_SESSION_NONE) {
     @session_start();
 }
@@ -29,8 +29,6 @@ if ($is_logged_in) {
     }
 }
 
-
-// Determine current page safely (default to index.php when path is '/')
 $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $base = basename($reqPath ?: '/');
 $current_page = $base ? $base : 'index.php';
@@ -54,11 +52,11 @@ if ($is_logged_in) {
     }
 }
 
-// Determine avatar src for navbar (use session avatar if available and present on disk)
+
 $defaultPngFs = __DIR__ . '/../assets/images/default-avatar.png';
 $defaultSvgFs = __DIR__ . '/../assets/images/default-avatar.svg';
 $avatar_src = 'assets/images/default-avatar.svg';
-// Prefer PNG when available (user uploaded PNG placed in assets/images)
+
 if (file_exists($defaultPngFs)) {
     $avatar_src = 'assets/images/default-avatar.png';
 } elseif (file_exists($defaultSvgFs)) {
@@ -75,10 +73,8 @@ if (!empty($_SESSION['avatar'])) {
     }
 }
 
-// Flag if the chosen avatar is one of the bundled defaults
 $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 'assets/images/default-avatar.svg']);
 ?>
-<!-- Fallback styles to ensure navbar gradient applies across pages -->
 <style>
     .bg-navbar {
         background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%) !important;
@@ -87,7 +83,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
     .navbar-dark .navbar-toggler-icon { filter: invert(1) brightness(2); }
     .brand-text { font-weight: 700; }
     .navbar .nav-link:hover { opacity: 0.9; }
-    /* Active menu item styling */
     .navbar .nav-link.active {
         background-color: rgba(255, 255, 255, 0.2);
         border-radius: 6px;
@@ -102,7 +97,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
     }
     .user-avatar { width:32px; height:32px; object-fit:cover; border-radius:50%; }
     .user-avatar-sm { width:20px; height:20px; object-fit:cover; border-radius:50%; }
-    /* If using bundled default avatar, blend white background into navbar */
     .user-avatar[data-default="1"] {
         background-color: transparent;
         mix-blend-mode: multiply;
@@ -114,27 +108,24 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
         filter: saturate(0.9) brightness(0.95);
     }
     
-    /* Fixed navbar styling */
     body {
-        padding-top: 56px; /* Height of navbar */
+        padding-top: 56px;
     }
     
     @media (min-width: 992px) {
         body {
-            padding-top: 60px; /* Slightly taller on desktop */
+            padding-top: 60px;
         }
     }
 </style>
 <nav class="navbar navbar-expand-lg navbar-dark bg-navbar fixed-top">
     <div class="container-fluid">
-        <!-- Brand -->
         <a class="navbar-brand" href="<?= $is_logged_in ? 'dashboard.php' : 'index.php' ?>">
             <i class="fas fa-calendar-alt me-2"></i>
             <span class="brand-text">Event Management</span>
         </a>
 
         <?php if ($is_logged_in): ?>
-        <!-- Notification Icon (Mobile Only - outside burger) -->
         <div class="d-flex align-items-center d-lg-none ms-auto me-2">
             <div class="nav-item dropdown">
                 <button class="nav-link position-relative btn btn-link" id="notificationDropdownMobile" role="button" 
@@ -163,16 +154,13 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
         </div>
         <?php endif; ?>
 
-        <!-- Mobile Toggle Button -->
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" 
                 aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <!-- Navbar Content -->
         <div class="collapse navbar-collapse" id="navbarContent">
             <?php if ($is_logged_in): ?>
-            <!-- Main Navigation (Logged In Users) -->
             <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                 <li class="nav-item">
                     <a class="nav-link <?= nav_active('dashboard.php') ?>" href="dashboard.php">
@@ -194,7 +182,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
                         <?php endif; ?>
                     </a>
                 </li>
-                <!-- Admin Menu -->
                 <?php if ($role === 'admin'): ?>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -215,9 +202,7 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
                 <?php endif; ?>
             </ul>
 
-            <!-- Notification & User Menu (Desktop Only) -->
             <ul class="navbar-nav mb-2 mb-lg-0 d-none d-lg-flex">
-                <!-- Notifications Dropdown (Desktop) -->
                 <li class="nav-item dropdown">
                     <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" 
                        data-bs-toggle="dropdown" aria-expanded="false">
@@ -243,7 +228,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
                     </ul>
                 </li>
 
-                <!-- User Dropdown (Desktop) -->
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <img src="<?= htmlspecialchars($avatar_src) ?>" alt="avatar" class="user-avatar me-1" <?= $is_default_avatar ? 'data-default="1"' : '' ?> >
@@ -261,7 +245,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
                 </li>
             </ul>
 
-            <!-- User Profile Menu (Mobile Only - in burger) -->
             <ul class="navbar-nav mb-2 mb-lg-0 d-lg-none">
                 <li><hr class="dropdown-divider"></li>
                 <li class="nav-item">
@@ -276,7 +259,6 @@ $is_default_avatar = in_array($avatar_src, ['assets/images/default-avatar.png', 
                 </li>
             </ul>
             <?php else: ?>
-            <!-- Guest Menu (Not Logged In) -->
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                 <li class="nav-item">
                     <a class="nav-link <?= nav_active('login.php') ?>" href="login.php">

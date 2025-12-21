@@ -46,7 +46,7 @@ try {
     $r = $stmt->fetch();
     $my_registered_count = $r ? intval($r['cnt']) : 0;
 
-    // Build status breakdown for current user
+    
     $my_events = $participantModel->getUserEvents($uid);
     foreach ((array)$my_events as $row) {
         $st = $row['computed_status'] ?? ($row['status'] ?? null);
@@ -57,7 +57,7 @@ try {
         }
     }
 } catch (Exception $e) {
-    // safe defaults
+    
 }
 
 ?>

@@ -1,8 +1,4 @@
 <?php
-/**
- * Test Analytics Implementation
- * Jalankan: php test_analytics.php
- */
 
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/services/AnalyticsRepository.php';
@@ -14,7 +10,6 @@ echo "\n╔═══════════════════════
 echo "║  Analytics Implementation Test         ║\n";
 echo "╚════════════════════════════════════════╝\n\n";
 
-// Test 1: Check if analytics table has FK constraints
 echo "[Test 1] Checking FK constraints...\n";
 try {
     $sql = "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE 
@@ -31,7 +26,7 @@ try {
     echo "✗ Error checking FK: " . $e->getMessage() . "\n\n";
 }
 
-// Test 2: Check analytics table data
+
 echo "[Test 2] Checking analytics table data...\n";
 try {
     $count = $db->query("SELECT COUNT(*) FROM analytics")->fetchColumn();
@@ -49,12 +44,12 @@ try {
     echo "✗ Error checking data: " . $e->getMessage() . "\n\n";
 }
 
-// Test 3: Test AnalyticsRepository
+
 echo "[Test 3] Testing AnalyticsRepository...\n";
 try {
     $repo = new AnalyticsRepository($db);
     
-    // Test recordMetric
+    
     $result = $repo->recordMetric('test_metric', 42, 'count', null, null, ['test' => true]);
     if ($result) {
         echo "✓ recordMetric() working\n";
@@ -62,7 +57,7 @@ try {
         echo "✗ recordMetric() failed\n";
     }
     
-    // Test getSummary
+    
     $summary = $repo->getSummary();
     echo "✓ getSummary() returned:\n";
     echo "    - Total metrics: {$summary['total_metrics']}\n";
@@ -73,20 +68,20 @@ try {
     echo "✗ Error testing repository: " . $e->getMessage() . "\n\n";
 }
 
-// Test 4: Test AnalyticsService
+
 echo "[Test 4] Testing AnalyticsService...\n";
 try {
     $analytics = new AnalyticsService($db);
     
-    // Test getParticipantsPerEvent
+    
     $participants = $analytics->getParticipantsPerEvent(5, true);
     echo "✓ getParticipantsPerEvent() returned " . count($participants) . " events\n";
     
-    // Test getEventsPerMonth
+    
     $monthly = $analytics->getEventsPerMonth(6);
     echo "✓ getEventsPerMonth() returned " . count($monthly['labels']) . " months\n";
     
-    // Test getCategoryDistribution
+    
     $categories = $analytics->getCategoryDistribution();
     echo "✓ getCategoryDistribution() returned " . count($categories) . " categories\n";
     
@@ -95,7 +90,7 @@ try {
     echo "✗ Error testing service: " . $e->getMessage() . "\n\n";
 }
 
-// Test 5: Check events table relationship
+
 echo "[Test 5] Checking events table relationships...\n";
 try {
     $eventCount = $db->query("SELECT COUNT(*) FROM events")->fetchColumn();
@@ -110,7 +105,7 @@ try {
     echo "✗ Error checking tables: " . $e->getMessage() . "\n\n";
 }
 
-// Summary
+
 echo "╔════════════════════════════════════════╗\n";
 echo "║  All Tests Completed                   ║\n";
 echo "╚════════════════════════════════════════╝\n\n";

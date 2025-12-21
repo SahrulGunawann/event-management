@@ -1,8 +1,4 @@
 <?php
-/**
- * Check whether table `google_tokens` exists and print row count / sample rows.
- * Usage: php scripts\check_google_tokens.php
- */
 require_once __DIR__ . '/../config/config.php';
 
 try {
@@ -21,7 +17,7 @@ try {
 
     if ($cnt > 0) {
         echo "Latest rows (up to 10):\n";
-        // Determine available columns and select only those
+        
         $colsStmt = $db->query("SHOW COLUMNS FROM google_tokens");
         $colsInfo = $colsStmt->fetchAll();
         $available = array_map(function($r){ return $r['Field']; }, $colsInfo);
@@ -29,7 +25,7 @@ try {
         $want = ['id','user_id','provider','expires_at','created_at'];
         $selectCols = array_values(array_intersect($want, $available));
         if (empty($selectCols)) {
-            // fallback: select all
+            
             $select = '*';
         } else {
             $select = implode(', ', $selectCols);

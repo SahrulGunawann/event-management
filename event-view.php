@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/models/Event.php';
+require_once __DIR__ . '/services/GoogleService.php';
 
 
 if (!isset($_SESSION['user_id'])) {
@@ -66,6 +67,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
             $participant->register($event_id, $current_user['id'], $_POST['notes'] ?? null);
             $_SESSION['success'] = 'Successfully registered for event!';
+
+            
+            try {
+                $gs = new GoogleService();
+                $tokenRow = $gs->getTokenRowForUser($current_user['id']);
+                if ($tokenRow) {
+                    $payload = [
+                        'title' => $event_details['title'] ?? 'Event',
+                        'summary' => $event_details['title'] ?? 'Event',
+                        'description' => strip_tags($event_details['description'] ?? ''),
+                        'start' => $event_details['start_date'] ? substr($event_details['start_date'],0,19) : null,
+                        'end' => $event_details['end_date'] ? substr($event_details['end_date'],0,19) : null,
+                        'location' => $event_details['location'] ?? null,
+                        'timezone' => 'Asia/Jakarta'
+                    ];
+                    $res = $gs->createEventForUser(intval($current_user['id']), $payload);
+                    if ($res) {
+                        error_log('Google event created for user=' . $current_user['id'] . ' event=' . ($res['id'] ?? ''));
+                    } else {
+                        error_log('Failed to create Google event for user=' . $current_user['id'] . ' event_id=' . $event_id);
+                    }
+                }
+            } catch (Exception $e) {
+                error_log('Error pushing event to Google for user=' . ($current_user['id'] ?? 'unknown') . ': ' . $e->getMessage());
+            }
         } elseif ($action === 'unregister') {
             $participant->unregister($event_id, $current_user['id']);
             $_SESSION['success'] = 'Successfully unregistered from event!';

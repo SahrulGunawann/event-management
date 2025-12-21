@@ -6,14 +6,14 @@ $db = getDBConnection();
 echo "\n[Analytics Setup]\n";
 echo "========================================\n\n";
 
-// Execute setup queries
+
 $queries = [
-    // 1. Create indexes
+    
     "CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics(event_id)" => "Adding index: event_id",
     "CREATE INDEX IF NOT EXISTS idx_analytics_category ON analytics(category_id)" => "Adding index: category_id", 
     "CREATE INDEX IF NOT EXISTS idx_analytics_metric_period ON analytics(metric_name, period_start, period_end)" => "Adding index: metric_period",
     
-    // 2. Seed data - participants per event
+    
     "INSERT INTO analytics (metric_name, event_id, metric_value, metric_type, period_start, period_end, additional_data)
     SELECT 
         CONCAT('participants_', e.id),
@@ -28,7 +28,7 @@ $queries = [
     GROUP BY e.id
     ON DUPLICATE KEY UPDATE metric_value = VALUES(metric_value)" => "Seeding participants per event",
     
-    // 3. Seed data - events per category
+    
     "INSERT INTO analytics (metric_name, category_id, metric_value, metric_type, period_start, period_end, additional_data)
     SELECT 
         CONCAT('events_', ec.id),
@@ -43,7 +43,7 @@ $queries = [
     GROUP BY ec.id
     ON DUPLICATE KEY UPDATE metric_value = VALUES(metric_value)" => "Seeding events per category",
     
-    // 4. Seed data - monthly events
+    
     "INSERT INTO analytics (metric_name, metric_value, metric_type, period_start, period_end, additional_data)
     SELECT 
         'monthly_events',
@@ -57,7 +57,7 @@ $queries = [
     GROUP BY DATE_FORMAT(e.start_date, '%Y-%m')
     ON DUPLICATE KEY UPDATE metric_value = VALUES(metric_value)" => "Seeding monthly events",
     
-    // 5. Seed data - average participants
+    
     "INSERT INTO analytics (metric_name, metric_value, metric_type, period_start, period_end, additional_data)
     VALUES (
         'avg_participants',
@@ -71,7 +71,7 @@ $queries = [
     )
     ON DUPLICATE KEY UPDATE metric_value = VALUES(metric_value)" => "Seeding average participants",
     
-    // 6. Seed data - total events
+    
     "INSERT INTO analytics (metric_name, metric_value, metric_type, period_start, period_end, additional_data)
     VALUES (
         'total_events',
@@ -83,7 +83,7 @@ $queries = [
     )
     ON DUPLICATE KEY UPDATE metric_value = VALUES(metric_value)" => "Seeding total events",
     
-    // 7. Seed data - total participants
+    
     "INSERT INTO analytics (metric_name, metric_value, metric_type, period_start, period_end, additional_data)
     VALUES (
         'total_participants',
@@ -118,11 +118,11 @@ echo "  Failed: $error\n\n";
 if ($error === 0) {
     echo "✓ Analytics setup completed!\n\n";
     
-    // Show results
+    
     $count = $db->query("SELECT COUNT(*) FROM analytics")->fetchColumn();
     echo "Analytics records created: $count\n";
     
-    // Show sample
+    
     $sample = $db->query("SELECT metric_name, metric_value, event_id FROM analytics LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
     if (!empty($sample)) {
         echo "\nSample data:\n";

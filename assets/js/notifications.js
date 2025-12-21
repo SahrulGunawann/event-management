@@ -1,4 +1,3 @@
-// Notifications loader + actions
 (function () {
   try {
     console.debug("notifications.js initialized");
@@ -45,7 +44,6 @@
         li.style.whiteSpace = "normal";
         li.style.cursor = n.event_id ? "pointer" : "default";
 
-        // Styling untuk notifikasi belum dibaca vs sudah dibaca
         if (!n.is_read) {
           li.style.backgroundColor = "#f0f7ff";
           li.style.borderLeft = "4px solid #007bff";
@@ -66,7 +64,6 @@
         meta.className = "small text-muted mt-1";
         meta.textContent = formatTime(n.created_at || n.createdAt || "");
 
-        // Tambahkan badge untuk notifikasi belum dibaca
         if (!n.is_read) {
           const badge = document.createElement("span");
           badge.className = "badge bg-primary position-absolute";
@@ -81,10 +78,8 @@
         if (msg.textContent) li.appendChild(msg);
         li.appendChild(meta);
 
-        // If notification links to event, make entire li clickable and mark as read
         if (n.event_id) {
           li.addEventListener("click", function (ev) {
-            // Don't navigate if clicking on action buttons
             if (ev.target.closest && ev.target.closest("button")) return;
 
             const go = function () {
@@ -132,13 +127,11 @@
         }
         li.dataset.id = n.id || "";
 
-        // Actions container
         const actions = document.createElement("div");
         actions.style.marginTop = "8px";
         actions.style.display = "flex";
         actions.style.gap = "6px";
 
-        // Delete button
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn btn-sm btn-outline-danger";
@@ -158,10 +151,8 @@
           })
             .then((r) => r.json())
             .then((j) => {
-              // if success remove from DOM and update badges
               if (j && (j.success || j.ok || j.deleted || j.result)) {
                 li.remove();
-                // decrement badge if possible
                 try {
                   let curr =
                     parseInt(
@@ -177,7 +168,6 @@
                 delBtn.disabled = false;
                 delBtn.textContent = "Hapus";
               } else {
-                // fallback: reload list
                 loadNotifications();
               }
             })
@@ -211,7 +201,6 @@
       setLoading(mobileList, true);
       setLoading(desktopList, false);
       try {
-        // Add timeout to avoid spinner hanging forever when server doesn't respond
         const controller = new AbortController();
         const timeoutMs = 5000;
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -243,7 +232,6 @@
             '<div class="dropdown-item text-center text-danger py-2">Failed to load</div>';
         updateBadges(0);
         console.error("Notification load error", err);
-        // If aborted due to timeout, give user-friendly message
         if (err && err.name === "AbortError") {
           if (desktopList)
             desktopList.innerHTML =
@@ -255,10 +243,8 @@
       }
     }
 
-    // Load when script runs and also when dropdown toggles
     loadNotifications();
 
-    // Reload when dropdowns are opened (Bootstrap emits show.bs.dropdown)
     try {
       const dd = document.getElementById("notificationDropdown");
       if (dd && dd.addEventListener) {
@@ -273,7 +259,6 @@
         });
       }
     } catch (e) {
-      // fallback: if Bootstrap events not available, no-op
     }
   } catch (err) {
     console.error("notifications.js top-level error", err);

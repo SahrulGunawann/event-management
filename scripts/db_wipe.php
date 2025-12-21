@@ -1,15 +1,9 @@
 <?php
-/**
- * Wipe all tables in the current database (TRUNCATE).
- * Usage (dry-run): php scripts/db_wipe.php
- * To actually run: php scripts/db_wipe.php --confirm
- */
 require_once __DIR__ . '/../config/config.php';
 
 try {
     $db = getDBConnection();
 
-    // list tables
     $rows = $db->query("SHOW TABLES")->fetchAll(PDO::FETCH_NUM);
     if (empty($rows)) {
         echo "No tables found in database.\n";

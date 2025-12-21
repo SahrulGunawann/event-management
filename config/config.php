@@ -1,5 +1,5 @@
 <?php
-// Set timezone to Waktu Indonesia Bagian Barat (WIB)
+
 date_default_timezone_set('Asia/Jakarta');
 
 $envPath = __DIR__ . '/../.env';
@@ -18,10 +18,10 @@ if (file_exists($envPath)) {
         if ((strlen($value) >= 2) && (($value[0] === '"' && substr($value, -1) === '"') || ($value[0] === "'" && substr($value, -1) === "'"))) {
             $value = substr($value, 1, -1);
         }
-        // Always load and prefer values from the project .env file so local
-        // configuration takes precedence over machine/user environment vars.
-        // This helps developer workflows where a system-level SMTP_HOST
-        // (e.g. smtp.example.com) would otherwise override the project's .env.
+        
+        
+        
+        
         putenv($name . '=' . $value);
         $_ENV[$name] = $value;
         $_SERVER[$name] = $value;
@@ -59,10 +59,10 @@ if (!function_exists('requireLogin')) {
 }
 
 if (!function_exists('getDBConnection')) {
-    /**
-     * Return a PDO instance. Tries MySQL using env vars, falls back to in-memory SQLite.
-     * @return PDO
-     */
+    
+
+
+
     function getDBConnection(): PDO {
         static $pdo = null;
         if ($pdo instanceof PDO) {
@@ -83,9 +83,9 @@ if (!function_exists('getDBConnection')) {
                 return $pdo;
             }
 
-            // Fallback to in-memory SQLite for static analysis or dev environments
-            // Only use SQLite if the extension/driver is available; otherwise
-            // return a clear error so the runtime doesn't report "could not find driver".
+            
+            
+            
             if (extension_loaded('pdo_sqlite')) {
                 $pdo = new PDO('sqlite::memory:');
                 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -100,7 +100,7 @@ if (!function_exists('getDBConnection')) {
     }
 }
 
-// Basic application constants (can be overridden via environment)
+
 if (!defined('APP_BASE_URL')) {
     define('APP_BASE_URL', getenv('APP_BASE_URL') ?: '/');
 }
@@ -119,9 +119,9 @@ if (!function_exists('slugify')) {
 
 if (!class_exists('Config')) {
     class Config {
-        // No-op initializer for scripts that call Config::init()
+        
         public static function init(): void {
-            // Intentionally empty — kept for compatibility and future bootstrapping
+            
         }
 
         public static function get(string $key, $default = null) {
@@ -144,12 +144,24 @@ if (!class_exists('Config')) {
                     ],
                 ];
             }
+            if ($key === 'cache') {
+                return [
+                    'enabled' => filter_var(getenv('API_CACHE_ENABLED') ?: 'true', FILTER_VALIDATE_BOOLEAN),
+                    
+                    'google_calendar_list_ttl' => intval(getenv('API_CACHE_GOOGLE_CALENDAR_LIST_TTL') ?: 120),
+                    'google_calendar_events_ttl' => intval(getenv('API_CACHE_GOOGLE_CALENDAR_EVENTS_TTL') ?: 120),
+                    
+                    'cleanup_interval' => intval(getenv('API_CACHE_CLEANUP_INTERVAL') ?: 3600),
+                    
+                    'max_entries_per_api' => intval(getenv('API_CACHE_MAX_ENTRIES_PER_API') ?: 1000),
+                ];
+            }
             return $default;
         }
     }
 }
 
-// CSRF helpers
+
 if (!function_exists('generateCSRFToken')) {
     function generateCSRFToken(): string {
         if (session_status() === PHP_SESSION_NONE) {
@@ -178,17 +190,17 @@ if (!function_exists('verifyCSRFToken')) {
     }
 }
 
-// Add an init hook for scripts that expect Config::init()
+
 if (!class_exists('Config')) {
-    // (already defined above) -- this block kept for compatibility
+    
 } else {
     if (!method_exists('Config', 'init')) {
         class_alias('Config', 'ConfigTempForInitCheck');
-        // Add init as a dynamic static method using runkit not available; instead add via reflection-friendly approach
-        Config::class; // no-op to keep static analysis happy
-        // Provide a namespaced function fallback
+        
+        Config::class; 
+        
         if (!function_exists('Config_init_noop')) {
-            function Config_init_noop(): void { /* no-op init for compatibility */ }
+            function Config_init_noop(): void {  }
         }
     }
 }

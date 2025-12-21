@@ -1,14 +1,9 @@
 <?php
-/**
- * Seed an additional batch of future events with varied realistic titles.
- * Usage: php scripts/seed_more_events_batch2.php
- */
 require_once __DIR__ . '/../config/config.php';
 
 try {
     $db = getDBConnection();
-
-    // pick an organizer
+    
     $row = $db->query("SELECT id FROM users WHERE username = 'organizer' LIMIT 1")->fetch();
     if (!$row) $row = $db->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetch();
     if (!$row) throw new Exception('No users available to assign as organizer.');
@@ -20,7 +15,7 @@ try {
     $tz = new DateTimeZone('Asia/Jakarta');
     $now = new DateTime('now', $tz);
 
-    // Create 6 more events spaced monthly starting after latest existing event
+    
     $latest = $db->query('SELECT MAX(start_date) AS m FROM events')->fetchColumn();
     $startRef = $latest ? new DateTime($latest, $tz) : $now;
     $startRef->modify('+1 month');
@@ -44,10 +39,10 @@ try {
         $dln = (clone $s)->modify('-1 day')->setTime(23,59,59);
         $title = $titles[$i] . ' ' . $s->format('M Y');
 
-        // pick a category round-robin
+        
         $catId = $cats[$i % count($cats)];
 
-        // skip if title exists
+        
         $cnt = $db->prepare('SELECT COUNT(*) FROM events WHERE title = ?');
         $cnt->execute([$title]);
         if (intval($cnt->fetchColumn() ?: 0) > 0) {

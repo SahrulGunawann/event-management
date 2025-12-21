@@ -1,7 +1,5 @@
 <?php
 
-
-
 $compact = $compact ?? false;
 $show_actions = $show_actions ?? true;
 $ev = $event ?? [];

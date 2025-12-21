@@ -1,8 +1,4 @@
 <?php
-/**
- * Rename events with titles like 'Event Masa Depan ...' to more realistic titles.
- * Usage: php scripts/rename_future_events.php
- */
 require_once __DIR__ . '/../config/config.php';
 
 try {
@@ -28,7 +24,7 @@ try {
     foreach ($rows as $r) {
         $i++;
         $tpl = $templates[($i - 1) % count($templates)];
-        // try to extract month/year from original title
+        
         if (preg_match('/Event Masa Depan\s+([A-Za-z]{3}\s+\d{4})/i', $r['title'], $m)) {
             $suffix = ' ' . $m[1];
         } else {

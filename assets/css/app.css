@@ -1,6 +1,4 @@
-﻿/* App styles - cleaned and focused on navbar and event cards */
-
-:root {
+﻿:root {
   --brand-start: #0d6efd;
   --brand-end: #60a5fa;
   --brand-contrast: #ffffff;
@@ -8,13 +6,11 @@
   --card-radius: 12px;
 }
 
-/* Base layout */
 body {
   background-color: #f8f9fa;
   color: #212529;
 }
 
-/* Ensure consistent left/right spacing for page content */
 .main-content {
   padding: 2rem;
 }
@@ -25,7 +21,6 @@ body {
   }
 }
 
-/* Navbar theme */
 .bg-navbar {
   background: linear-gradient(
     135deg,
@@ -48,7 +43,6 @@ body {
   opacity: 0.95;
 }
 
-/* Event card styles */
 .event-card {
   border: none;
   border-radius: var(--card-radius);
@@ -109,7 +103,6 @@ body {
   border-radius: 8px;
 }
 
-/* Responsive tweaks */
 @media (max-width: 768px) {
   .event-header h6 {
     font-size: 0.95rem;
@@ -119,10 +112,7 @@ body {
   }
 }
 
-/* Small helper utilities */
 .text-muted-small {
   color: var(--muted);
   font-size: 0.9rem;
 }
-
-/* Keep Bootstrap defaults for other components */

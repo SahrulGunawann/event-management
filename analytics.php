@@ -14,6 +14,16 @@ try {
     require_once __DIR__ . '/services/AnalyticsService.php';
     $analytics = new AnalyticsService(getDBConnection());
 
+    
+    if (!empty($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+        
+        try {
+            $analytics->runUpdateMetrics(false, false);
+        } catch (Exception $e) {
+            
+        }
+    }
+
     $rawParticipants = $analytics->getParticipantsPerEvent(10);
     $participantData = array_map(function($r) {
         return [
@@ -24,12 +34,12 @@ try {
         ];
     }, $rawParticipants);
 
-    // Sort by participant_count descending so top performing events appear first
+    
     usort($participantData, function($a, $b) {
         return $b['participant_count'] <=> $a['participant_count'];
     });
 
-    // Precompute max participants for progress bar calculations (avoid division by zero)
+    
     $maxParticipants = !empty($participantData) ? max(array_column($participantData, 'participant_count')) : 1;
 
     $monthlySeries = $analytics->getEventsPerMonth(12);

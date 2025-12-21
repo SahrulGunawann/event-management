@@ -1,8 +1,7 @@
 <?php
-// Admin dashboard overview with totals and status pie chart
+
 ?>
 
-<!-- Statistics Cards -->
 <div class="row mb-4 stats-row">
     <div class="col-xl-3 col-md-6 mb-4">
         <div class="stats-card primary">
@@ -71,9 +70,9 @@
 </div>
 
 <?php
-  // Build upcoming events (next by start_date) limited to 5
+  
   $upcoming_events = [];
-  $events_by_date = []; // Map of dates to events
+  $events_by_date = []; 
   if (!empty($all_events) && is_array($all_events)) {
       $nowTs = time();
       foreach ($all_events as $ev) {
@@ -83,7 +82,7 @@
           $isOngoing = $startTs && $startTs <= $nowTs && ($endTs === null || $endTs >= $nowTs);
           if ($isFuture || $isOngoing) {
               $upcoming_events[] = $ev;
-              // Add to events by date
+              
               if ($startTs) {
                   $dateKey = date('Y-m-d', $startTs);
                   if (!isset($events_by_date[$dateKey])) {
@@ -102,7 +101,6 @@
   }
 ?>
 
-<!-- Charts Row -->
 <div class="row mb-4">
     <div class="col-md-6">
         <div class="chart-container">
@@ -144,7 +142,6 @@
     </div>
 </div>
 
-<!-- Upcoming Events and Calendar -->
 <div class="row mb-4 align-items-stretch">
     <div class="col-lg-6 mb-4">
         <div class="card border-0 shadow-sm h-100">
@@ -241,7 +238,6 @@
     </div>
 </div>
 
-<!-- Event Details Modal -->
 <div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-labelledby="eventDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
@@ -250,7 +246,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="eventDetailsBody">
-                <!-- Events will be populated here -->
             </div>
         </div>
     </div>
@@ -258,7 +253,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-  // Event Status Chart
   (function(){
     const eventStatusCtx = document.getElementById('eventStatusChart');
     if (eventStatusCtx) {
@@ -290,7 +284,6 @@
         }
     }
 
-    // Category Chart
     const categoryCtx = document.getElementById('categoryChart');
     if (categoryCtx) {
         const categoryData = <?= json_encode(array_map(function($cat) {
@@ -335,7 +328,6 @@
         }
     }
     
-    // Calendar with event indicators
     (function() {
         try {
             const titleEl = document.getElementById('calTitle');
@@ -351,12 +343,10 @@
                 return;
             }
             
-            // Events data from server
             const eventsData = <?= json_encode($events_by_date) ?>;
             console.log('Events data loaded:', eventsData);
             
             let bsModal = null;
-            // Guard bootstrap availability so calendar tetap jalan meski bootstrap JS belum siap
             if (typeof bootstrap !== 'undefined' && eventDetailsModal) {
                 bsModal = new bootstrap.Modal(eventDetailsModal, {});
             }
@@ -380,7 +370,6 @@
 
                     titleEl.textContent = first.toLocaleString('en-US', { month: 'long', year: 'numeric' });
                     
-                    // Create fragment for better performance
                     const fragment = document.createDocumentFragment();
                     
                     let day = 1;
@@ -410,7 +399,6 @@
                                 td.style.backgroundColor = isToday ? '#007bff' : '#fff';
                                 td.style.cursor = hasEvents ? 'pointer' : 'default';
                                 
-                                // Day number
                                 const daySpan = document.createElement('div');
                                 daySpan.textContent = day;
                                 daySpan.style.fontWeight = isToday ? 'bold' : 'normal';
@@ -419,7 +407,6 @@
                                 daySpan.style.marginBottom = hasEvents ? '3px' : '0';
                                 td.appendChild(daySpan);
                                 
-                                // Event indicator dot
                                 if (hasEvents) {
                                     const dot = document.createElement('div');
                                     dot.style.width = '6px';
@@ -515,7 +502,6 @@
                 render();
             });
             
-            // Initial render
             render();
             console.log('Calendar initialized successfully');
         } catch (error) {

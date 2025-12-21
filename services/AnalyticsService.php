@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../models/Event.php';
+require_once __DIR__ . '/AnalyticsRepository.php';
 
 class AnalyticsService {
     private $db;
@@ -46,7 +47,7 @@ class AnalyticsService {
                 }
             }
         } catch (Exception $e) {
-            // Some PDO drivers (SQLite) don't support DATE_FORMAT; fall back to PHP aggregation
+            
             try {
                 $stmt = $this->db->query("SELECT start_date FROM events WHERE start_date IS NOT NULL");
                 if ($stmt) {
@@ -58,7 +59,7 @@ class AnalyticsService {
                     }
                 }
             } catch (Exception $ex) {
-                // ignore
+                
             }
         }
 
@@ -77,16 +78,16 @@ class AnalyticsService {
                 }
             }
         } catch (Exception $e) {
-            // fallback: return empty
+            
         }
         return $out;
     }
 
-    /**
-     * Export participants across events as CSV string.
-     * Columns: event_id,event_title,participant_id,username,full_name,email,registration_date,status,notes
-     * @return string
-     */
+    
+
+
+
+
     public function exportParticipantsCsv(): string {
         $cols = ['event_id','event_title','participant_id','username','full_name','email','registration_date','status','notes'];
         $fp = fopen('php://temp', 'r+');
@@ -113,13 +114,70 @@ class AnalyticsService {
                 }
             }
         } catch (Exception $e) {
-            // ignore and return header-only CSV on error
+            
         }
 
         rewind($fp);
         $csv = stream_get_contents($fp);
         fclose($fp);
         return $csv ?: '';
+    }
+    
+    public function getRepository(): AnalyticsRepository {
+        return new AnalyticsRepository($this->db);
+    }
+    
+    public function runUpdateMetrics(bool $clean = false, bool $verbose = false): array {
+        $recordsUpdated = 0;
+        $deleted = null;
+        $repo = $this->getRepository();
+
+        
+        $sql = "SELECT ep.event_id, COUNT(DISTINCT ep.user_id) as participant_count FROM event_participants ep GROUP BY ep.event_id";
+        $stmt = $this->db->query($sql);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ($repo->recordEventParticipants((int)$row['event_id'], (int)$row['participant_count'])) {
+                $recordsUpdated++;
+                if ($verbose) echo "Recorded participants for event {$row['event_id']}\n";
+            }
+        }
+
+        
+        $sql = "SELECT ec.id, COUNT(e.id) as event_count FROM event_categories ec LEFT JOIN events e ON ec.id = e.category_id GROUP BY ec.id";
+        $stmt = $this->db->query($sql);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ($repo->recordCategoryEventCount((int)$row['id'], (int)$row['event_count'])) {
+                $recordsUpdated++;
+                if ($verbose) echo "Recorded category {$row['id']}\n";
+            }
+        }
+
+        
+        $sql = "SELECT DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(*) as event_count FROM events WHERE start_date IS NOT NULL GROUP BY DATE_FORMAT(start_date, '%Y-%m')";
+        $stmt = $this->db->query($sql);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ($repo->recordMetric('monthly_events', (int)$row['event_count'], 'count', null, null, ['month' => $row['month']])) {
+                $recordsUpdated++;
+                if ($verbose) echo "Recorded month {$row['month']}\n";
+            }
+        }
+
+        
+        $totalEvents = (int)$this->db->query("SELECT COUNT(*) FROM events")->fetchColumn();
+        $repo->recordMetric('total_events', $totalEvents, 'count', null, null, ['description' => 'Total number of events']); $recordsUpdated++;
+
+        $totalParticipants = (int)$this->db->query("SELECT COUNT(DISTINCT user_id) FROM event_participants")->fetchColumn();
+        $repo->recordMetric('total_participants', $totalParticipants, 'count', null, null, ['description' => 'Total unique participants']); $recordsUpdated++;
+
+        $avgParticipants = (float)$this->db->query("SELECT AVG(participant_count) FROM (SELECT COUNT(*) as participant_count FROM event_participants GROUP BY event_id) t")->fetchColumn();
+        $repo->recordMetric('avg_participants', $avgParticipants, 'average', null, null, ['description' => 'Average participants per event']); $recordsUpdated++;
+
+        
+        if ($clean) {
+            $deleted = $repo->cleanupOldMetrics(90);
+        }
+
+        return ['records' => $recordsUpdated, 'deleted' => $deleted];
     }
 }
 

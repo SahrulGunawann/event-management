@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/models/Event.php';
+require_once __DIR__ . '/services/GoogleService.php';
 
 requireLogin();
 
@@ -143,6 +144,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     $participant->register($event_id, $_SESSION['user_id'], $_POST['notes'] ?? null);
                     $_SESSION['success'] = "Successfully registered for event!";
+
+                    
+                    try {
+                        $db = getDBConnection();
+                        $gs = new GoogleService($db);
+                        $tokenRow = $gs->getTokenRowForUser($_SESSION['user_id']);
+                        if ($tokenRow) {
+                            $payload = [
+                                'title' => $event_data['title'] ?? 'Event',
+                                'summary' => $event_data['title'] ?? 'Event',
+                                'description' => strip_tags($event_data['description'] ?? ''),
+                                'start' => $event_data['start_date'] ? substr($event_data['start_date'],0,19) : null,
+                                'end' => $event_data['end_date'] ? substr($event_data['end_date'],0,19) : null,
+                                'location' => $event_data['location'] ?? null,
+                                'timezone' => 'Asia/Jakarta'
+                            ];
+                            $res = $gs->createEventForUser(intval($_SESSION['user_id']), $payload);
+                            if ($res) {
+                                
+                                error_log('Google event created for user=' . $_SESSION['user_id'] . ' event=' . ($res['id'] ?? '')); 
+                            } else {
+                                error_log('Failed to create Google event for user=' . $_SESSION['user_id'] . ' event_id=' . $event_id);
+                            }
+                        }
+                    } catch (Exception $e) {
+                        error_log('Error pushing event to Google for user=' . ($_SESSION['user_id'] ?? 'unknown') . ': ' . $e->getMessage());
+                    }
+
                     redirect("event-view.php?id=$event_id");
                     break;
                     

@@ -3,8 +3,6 @@
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../services/NotificationService.php';
 
-
-
 $db = getDBConnection();
 $ns = new NotificationService();
 
@@ -19,7 +17,6 @@ foreach ($argv as $a) {
 }
 
 $total = 0;
-
 
 $hours = isset($argv_options['hours']) ? intval($argv_options['hours']) : 24;
 
@@ -50,8 +47,6 @@ if (!empty($argv_options['event'])) {
     }
 
 } else {
-    
-    
     
     if (!empty($argv_options['today']) || !empty($argv_options['on-day'])) {
         $tz = new DateTimeZone(date_default_timezone_get());

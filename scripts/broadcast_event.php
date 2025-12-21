@@ -1,7 +1,4 @@
 <?php
-
-
-
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../services/NotificationService.php';
@@ -22,7 +19,6 @@ try {
     }
 
     $db = getDBConnection();
-
     
     $stmt = $db->prepare('SELECT e.*, u.full_name AS organizer_name FROM events e LEFT JOIN users u ON e.organizer_id = u.id WHERE e.id = ? LIMIT 1');
     $stmt->execute([$eventId]);
@@ -30,7 +26,6 @@ try {
     if (!$event) {
         throw new Exception('Event not found for id=' . $eventId);
     }
-
     
     $userStmt = $db->prepare('SELECT id, full_name, username, email FROM users WHERE id != ?');
     $userStmt->execute([$event['organizer_id']]);

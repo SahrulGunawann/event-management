@@ -11,15 +11,12 @@ class AnalyticsService {
         $this->db = $db ?: getDBConnection();
         $this->analyticsRepo = new AnalyticsRepository($this->db);
     }
-
-    /**
-     * Get participants per event (dari analytics table atau live dari event_participants)
-     */
+    
     public function getParticipantsPerEvent(int $limit = 10, bool $useCache = true): array {
         $out = [];
 
         if ($useCache) {
-            // Ambil dari analytics table
+            
             try {
                 $sql = "SELECT 
                             CAST(SUBSTRING_INDEX(metric_name, '_', 3) AS UNSIGNED) as id,
@@ -53,8 +50,7 @@ class AnalyticsService {
                 error_log("Failed to get cached participants: " . $e->getMessage());
             }
         }
-
-        // Fallback: ambil live dari event_participants
+        
         $eventModel = new Event();
         $rows = $eventModel->getAll($limit, 0, null, null, 'date_asc', null);
 
@@ -66,8 +62,7 @@ class AnalyticsService {
                 'category' => $r['category_name'] ?? null,
             ];
         }
-
-        // Record ke analytics untuk caching
+        
         foreach ($out as $data) {
             if ($data['id']) {
                 $this->analyticsRepo->recordEventParticipants($data['id'], $data['participants']);
@@ -76,10 +71,7 @@ class AnalyticsService {
 
         return $out;
     }
-
-    /**
-     * Get events per month
-     */
+    
     public function getEventsPerMonth(int $months = 12): array {
         $labels = [];
         $data = [];
@@ -108,7 +100,6 @@ class AnalyticsService {
                 }
             }
 
-            // If no cache found, calculate from events
             if (array_sum($data) == 0) {
                 $data = $this->calculateEventsPerMonth($months, $data);
             }
@@ -120,10 +111,7 @@ class AnalyticsService {
         $outData = array_values($data);
         return ['labels' => $labels, 'data' => $outData];
     }
-
-    /**
-     * Calculate events per month dari events table
-     */
+    
     private function calculateEventsPerMonth(int $months, array $data): array {
         try {
             $sql = "SELECT DATE_FORMAT(start_date, '%Y-%m') as ym, COUNT(*) as cnt FROM events WHERE start_date IS NOT NULL GROUP BY ym";
@@ -152,15 +140,12 @@ class AnalyticsService {
         }
         return $data;
     }
-
-    /**
-     * Get category distribution (dari analytics table)
-     */
+    
     public function getCategoryDistribution(): array {
         $out = [];
 
         try {
-            // Try to get from analytics first
+            
             $sql = "SELECT 
                         category_id,
                         metric_value as count,
@@ -188,8 +173,7 @@ class AnalyticsService {
         } catch (Exception $e) {
             error_log("Failed to get category distribution from analytics: " . $e->getMessage());
         }
-
-        // Fallback: calculate from events and event_categories
+        
         try {
             $sql = "SELECT ec.name as category, COUNT(e.id) as count FROM event_categories ec LEFT JOIN events e ON e.category_id = ec.id GROUP BY ec.id ORDER BY count DESC";
             $stmt = $this->db->query($sql);
@@ -199,7 +183,7 @@ class AnalyticsService {
                         'category' => $r['category'] ?? 'Uncategorized',
                         'count' => (int)($r['count'] ?? 0)
                     ];
-                    // Record to analytics
+                    
                     if ($r['count'] > 0) {
                         $this->analyticsRepo->recordMetric(
                             "category_" . md5($r['category']),
@@ -218,10 +202,7 @@ class AnalyticsService {
 
         return $out;
     }
-
-    /**
-     * Export participants as CSV
-     */
+    
     public function exportParticipantsCsv(): string {
         $cols = ['event_id','event_title','participant_id','username','full_name','email','registration_date','status','notes'];
         $fp = fopen('php://temp', 'r+');
@@ -255,17 +236,11 @@ class AnalyticsService {
         fclose($fp);
         return $csv ?: '';
     }
-
-    /**
-     * Get analytics summary
-     */
+    
     public function getAnalyticsSummary(): array {
         return $this->analyticsRepo->getSummary();
     }
-
-    /**
-     * Get repository untuk akses langsung ke analytics data
-     */
+    
     public function getRepository(): AnalyticsRepository {
         return $this->analyticsRepo;
     }

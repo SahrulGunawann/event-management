@@ -2,10 +2,6 @@
 
 require_once __DIR__ . '/../config/config.php';
 
-/**
- * Class AnalyticsRepository
- * Handle storing dan retrieving analytics data dari database
- */
 class AnalyticsRepository {
     private $db;
 
@@ -13,16 +9,6 @@ class AnalyticsRepository {
         $this->db = $db ?: getDBConnection();
     }
 
-    /**
-     * Record metric data ke database
-     * @param string $metricName Nama metrik (e.g., 'participants_per_event')
-     * @param float $metricValue Nilai metrik
-     * @param string $metricType Type: 'count', 'percentage', 'average'
-     * @param int|null $eventId Related event ID (optional)
-     * @param int|null $categoryId Related category ID (optional)
-     * @param array|null $additionalData Additional metadata as JSON
-     * @return bool
-     */
     public function recordMetric(
         string $metricName,
         float $metricValue,
@@ -32,31 +18,53 @@ class AnalyticsRepository {
         ?array $additionalData = null
     ): bool {
         try {
-            $sql = "INSERT INTO analytics (metric_name, event_id, category_id, metric_value, metric_type, period_start, period_end, additional_data, created_at)
-                    VALUES (:metricName, :eventId, :categoryId, :metricValue, :metricType, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 30 DAY), :additionalData, NOW())
-                    ON DUPLICATE KEY UPDATE 
-                        metric_value = :metricValue,
-                        additional_data = :additionalData,
-                        created_at = NOW()";
-
-            $stmt = $this->db->prepare($sql);
-            return $stmt->execute([
+            
+            $periodStart = date('Y-m-d');
+            $periodEnd = date('Y-m-d', strtotime('+30 days'));
+            
+            $sqlFind = "SELECT id FROM analytics WHERE metric_name = :metricName AND ((event_id IS NULL AND :eventId IS NULL) OR event_id = :eventId) AND ((category_id IS NULL AND :categoryId IS NULL) OR category_id = :categoryId) AND period_start = :periodStart LIMIT 1";
+            $stmtFind = $this->db->prepare($sqlFind);
+            $stmtFind->execute([
                 ':metricName' => $metricName,
                 ':eventId' => $eventId,
                 ':categoryId' => $categoryId,
-                ':metricValue' => $metricValue,
-                ':metricType' => $metricType,
-                ':additionalData' => $additionalData ? json_encode($additionalData) : null
+                ':periodStart' => $periodStart
             ]);
+
+            $existing = $stmtFind->fetch(PDO::FETCH_ASSOC);
+            $additionalJson = $additionalData ? json_encode($additionalData) : null;
+
+            if ($existing && !empty($existing['id'])) {
+                $sqlUp = "UPDATE analytics SET metric_value = :metricValue, metric_type = :metricType, additional_data = :additionalData, period_end = :periodEnd, created_at = NOW() WHERE id = :id";
+                $stmtUp = $this->db->prepare($sqlUp);
+                return $stmtUp->execute([
+                    ':metricValue' => $metricValue,
+                    ':metricType' => $metricType,
+                    ':additionalData' => $additionalJson,
+                    ':periodEnd' => $periodEnd,
+                    ':id' => $existing['id']
+                ]);
+            } else {
+                $sql = "INSERT INTO analytics (metric_name, event_id, category_id, metric_value, metric_type, period_start, period_end, additional_data, created_at)
+                        VALUES (:metricName, :eventId, :categoryId, :metricValue, :metricType, :periodStart, :periodEnd, :additionalData, NOW())";
+                $stmt = $this->db->prepare($sql);
+                return $stmt->execute([
+                    ':metricName' => $metricName,
+                    ':eventId' => $eventId,
+                    ':categoryId' => $categoryId,
+                    ':metricValue' => $metricValue,
+                    ':metricType' => $metricType,
+                    ':periodStart' => $periodStart,
+                    ':periodEnd' => $periodEnd,
+                    ':additionalData' => $additionalJson
+                ]);
+            }
         } catch (Exception $e) {
             error_log("Analytics recording failed: " . $e->getMessage());
             return false;
         }
     }
-
-    /**
-     * Get metric by name
-     */
+    
     public function getMetric(string $metricName, ?int $eventId = null): ?array {
         try {
             $sql = "SELECT * FROM analytics WHERE metric_name = :metricName";
@@ -75,10 +83,7 @@ class AnalyticsRepository {
             return null;
         }
     }
-
-    /**
-     * Get all metrics for an event
-     */
+    
     public function getEventMetrics(int $eventId): array {
         try {
             $sql = "SELECT * FROM analytics WHERE event_id = :eventId ORDER BY created_at DESC";
@@ -90,10 +95,7 @@ class AnalyticsRepository {
             return [];
         }
     }
-
-    /**
-     * Get all metrics for a category
-     */
+    
     public function getCategoryMetrics(int $categoryId): array {
         try {
             $sql = "SELECT * FROM analytics WHERE category_id = :categoryId ORDER BY created_at DESC";
@@ -105,10 +107,7 @@ class AnalyticsRepository {
             return [];
         }
     }
-
-    /**
-     * Get metrics by type
-     */
+    
     public function getMetricsByType(string $metricType): array {
         try {
             $sql = "SELECT * FROM analytics WHERE metric_type = :metricType ORDER BY created_at DESC";
@@ -120,10 +119,7 @@ class AnalyticsRepository {
             return [];
         }
     }
-
-    /**
-     * Get metrics within date range
-     */
+    
     public function getMetricsInRange($startDate, $endDate): array {
         try {
             $sql = "SELECT * FROM analytics WHERE period_start >= :startDate AND period_end <= :endDate ORDER BY created_at DESC";
@@ -138,10 +134,7 @@ class AnalyticsRepository {
             return [];
         }
     }
-
-    /**
-     * Record participants count for an event
-     */
+    
     public function recordEventParticipants(int $eventId, int $participantCount): bool {
         try {
             $sql = "SELECT title FROM events WHERE id = :eventId";
@@ -164,10 +157,7 @@ class AnalyticsRepository {
             return false;
         }
     }
-
-    /**
-     * Record category event count
-     */
+    
     public function recordCategoryEventCount(int $categoryId, int $eventCount): bool {
         try {
             $sql = "SELECT name FROM event_categories WHERE id = :categoryId";
@@ -190,10 +180,7 @@ class AnalyticsRepository {
             return false;
         }
     }
-
-    /**
-     * Delete old analytics records (older than specified days)
-     */
+    
     public function cleanupOldMetrics(int $daysOld = 90): int {
         try {
             $sql = "DELETE FROM analytics WHERE created_at < DATE_SUB(NOW(), INTERVAL :days DAY)";
@@ -205,10 +192,7 @@ class AnalyticsRepository {
             return 0;
         }
     }
-
-    /**
-     * Get analytics summary
-     */
+    
     public function getSummary(): array {
         try {
             return [

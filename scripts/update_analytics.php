@@ -1,19 +1,9 @@
 <?php
-/**
- * Script untuk update analytics data secara berkala
- * Bisa dijalankan via cronjob atau manual
- * 
- * Usage:
- *   php scripts/update_analytics.php
- *   php scripts/update_analytics.php --clean
- */
-
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../services/AnalyticsService.php';
 require_once __DIR__ . '/../services/AnalyticsRepository.php';
 require_once __DIR__ . '/../models/Event.php';
 
-// Get command line arguments
 $args = $argv ?? [];
 $clean = in_array('--clean', $args);
 $verbose = in_array('--verbose', $args) || in_array('-v', $args);
@@ -29,7 +19,7 @@ echo "[" . date('Y-m-d H:i:s') . "] Starting Analytics Update\n";
 echo "========================================\n";
 
 try {
-    // 1. Update participants per event
+    
     echo "\n[1/5] Recording participants per event...\n";
     $sql = "SELECT ep.event_id, COUNT(DISTINCT ep.user_id) as participant_count, e.title
             FROM event_participants ep
@@ -48,8 +38,7 @@ try {
         }
     }
     echo "  Recorded: $eventCount events\n";
-
-    // 2. Update category event counts
+    
     echo "\n[2/5] Recording category event counts...\n";
     $sql = "SELECT ec.id, ec.name, COUNT(e.id) as event_count
             FROM event_categories ec
@@ -68,8 +57,7 @@ try {
         }
     }
     echo "  Recorded: $categoryCount categories\n";
-
-    // 3. Update monthly events count
+    
     echo "\n[3/5] Recording monthly event counts...\n";
     $sql = "SELECT DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(*) as event_count
             FROM events
@@ -96,38 +84,32 @@ try {
         }
     }
     echo "  Recorded: $monthCount months\n";
-
-    // 4. Update aggregate metrics
+    
     echo "\n[4/5] Recording aggregate metrics...\n";
     
-    // Total events
     $totalEvents = $db->query("SELECT COUNT(*) FROM events")->fetchColumn();
     $repo->recordMetric('total_events', $totalEvents, 'count', null, null, ['description' => 'Total number of events']);
     if ($verbose) echo "  ✓ Total events: $totalEvents\n";
     $recordsUpdated++;
-
-    // Total participants
+    
     $totalParticipants = $db->query("SELECT COUNT(DISTINCT user_id) FROM event_participants")->fetchColumn();
     $repo->recordMetric('total_participants', $totalParticipants, 'count', null, null, ['description' => 'Total unique participants']);
     if ($verbose) echo "  ✓ Total participants: $totalParticipants\n";
     $recordsUpdated++;
-
-    // Average participants per event
+    
     $avgParticipants = $db->query("SELECT AVG(participant_count) FROM (SELECT COUNT(*) as participant_count FROM event_participants GROUP BY event_id) t")->fetchColumn();
     $repo->recordMetric('avg_participants', (float)$avgParticipants, 'average', null, null, ['description' => 'Average participants per event']);
     if ($verbose) echo "  ✓ Average participants: " . round($avgParticipants, 2) . "\n";
     $recordsUpdated++;
-
-    // 5. Cleanup old metrics (optional)
+    
     if ($clean) {
         echo "\n[5/5] Cleaning up old metrics...\n";
-        $deleted = $repo->cleanupOldMetrics(90); // Delete older than 90 days
+        $deleted = $repo->cleanupOldMetrics(90); 
         echo "  Deleted: $deleted old records\n";
     } else {
         echo "\n[5/5] Skipping cleanup (use --clean flag to enable)\n";
     }
 
-    // Summary
     echo "\n========================================\n";
     $elapsed = round(microtime(true) - $startTime, 2);
     echo "[" . date('Y-m-d H:i:s') . "] Analytics Update Completed\n";

@@ -1,5 +1,5 @@
 <?php
-// Simple helper to test SMTP send from CLI
+
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../services/NotificationService.php';
@@ -11,7 +11,7 @@ if (!$to) {
 }
 
 try {
-    // Dump relevant environment variables as seen by PHP
+    
     fwrite(STDOUT, "PHP-visible environment:\n");
     $keys = ['SMTP_HOST','SMTP_FROM','SMTP_USER','SMTP_PASS','SMTP_PORT','SMTP_SECURE','SMTP_DEBUG'];
     foreach ($keys as $k) {
@@ -21,7 +21,6 @@ try {
 
     $ns = new NotificationService();
 
-    // Read private getSMTPConfig() via a bound closure (avoids deprecated setAccessible)
     $cfg = null;
     try {
         if (method_exists($ns, 'getSMTPConfig')) {
@@ -31,7 +30,7 @@ try {
             $cfg = $reader();
         }
     } catch (Throwable $t) {
-        // ignore errors
+        
     }
     fwrite(STDOUT, "\nNotificationService SMTP config (null = disabled):\n");
     fwrite(STDOUT, var_export($cfg, true) . "\n\n");

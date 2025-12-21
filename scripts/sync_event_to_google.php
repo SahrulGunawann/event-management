@@ -1,8 +1,4 @@
 <?php
-/**
- * Simple CLI helper to push an event to a user's Google Calendar using stored tokens.
- * Usage: php scripts/sync_event_to_google.php <event_id> <user_id>
- */
 require_once __DIR__ . '/../config/config.php';
 
 if ($argc < 3) {
@@ -27,7 +23,6 @@ try {
 
     $gs = new GoogleService($db);
 
-    // Build event payload
     $payload = [
         'title' => $e['title'] ?? 'Event',
         'summary' => $e['title'] ?? 'Event',

@@ -58,11 +58,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if ((isset($_GET['logout']) && $_GET['logout'] == '1') || 
     (isset($_POST['action']) && $_POST['action'] == 'logout')) {
     
+    $userIdForCleanup = $_SESSION['user_id'] ?? null;
+
     
     session_unset();
     session_destroy();
+
     
-    
+    if (!empty($userIdForCleanup)) {
+        try {
+            require_once __DIR__ . '/services/GoogleService.php';
+            $db = getDBConnection();
+            $gs = new GoogleService($db);
+            $gs->clearCacheForUser(intval($userIdForCleanup));
+        } catch (Exception $e) {
+            
+        }
+    }
+
     if (ini_get("session.use_cookies")) {
         $params = session_get_cookie_params();
         setcookie(session_name(), '', time() - 42000,
@@ -70,8 +83,7 @@ if ((isset($_GET['logout']) && $_GET['logout'] == '1') ||
             $params["secure"], $params["httponly"]
         );
     }
-    
-    
+
     header("Location: index.php?logout=success");
     exit();
 }

@@ -1,8 +1,4 @@
 <?php
-/**
- * Minimal NotificationService implementation to satisfy app usage.
- * Provides push subscription storage and basic notification CRUD.
- */
 class NotificationService {
     private $db;
     private $emailEnabled;
@@ -58,24 +54,24 @@ class NotificationService {
         $stmt->execute([$userId, $title, $message, $type, $relatedEventId, $sentVia, $status]);
         $nid = $this->db->lastInsertId();
 
-        // If caller requested email or both, attempt to send an email when SMTP/config available
+        
         try {
             $wantEmail = in_array(strtolower($sentVia), ['both', 'email'], true);
             if ($wantEmail && $this->emailEnabled) {
-                // fetch user email
+                
                 $ustmt = $this->db->prepare('SELECT email, full_name FROM users WHERE id = ? LIMIT 1');
                 $ustmt->execute([$userId]);
                 $u = $ustmt->fetch(PDO::FETCH_ASSOC);
                 if ($u && !empty($u['email']) && filter_var($u['email'], FILTER_VALIDATE_EMAIL)) {
                     $subject = ($title ?: 'Notification from events');
-                    // Simple HTML/text bodies
+                    
                     $html = '<p>' . nl2br(htmlspecialchars($message)) . '</p>';
                     $text = $message;
                     $this->sendEmail($u['email'], $u['full_name'] ?? null, $subject, $html, $text);
                 }
             }
         } catch (Throwable $t) {
-            // Log but don't break notification creation
+            
             $this->logEmail('createNotification email attempt failed for notif_id=' . $nid . ' user=' . $userId . ': ' . $t->getMessage());
         }
 
@@ -122,12 +118,12 @@ class NotificationService {
         $user = getenv('SMTP_USER') ?: null;
         $pass = getenv('SMTP_PASS') ?: null;
         $port = getenv('SMTP_PORT') ?: null;
-        $secure = getenv('SMTP_SECURE') ?: 'tls'; // tls or ssl
+        $secure = getenv('SMTP_SECURE') ?: 'tls'; 
         $from = getenv('SMTP_FROM') ?: (getenv('SMTP_USER') ?: null);
         $fromName = getenv('SMTP_FROM_NAME') ?: 'Event Notifications';
 
         if (!$host || !$from) {
-            return null; // email not configured
+            return null; 
         }
         return [
             'host' => $host,
@@ -158,7 +154,7 @@ class NotificationService {
             return false;
         }
 
-        // Compute sensible defaults for From when SMTP is not configured
+        
         $fallbackFrom = getenv('APP_EMAIL_FROM') ?: ('no-reply@' . (getenv('APP_DOMAIN') ?: ($_SERVER['SERVER_NAME'] ?? 'localhost')));
         $fallbackFromName = getenv('APP_EMAIL_FROM_NAME') ?: 'Event Notifications';
 
@@ -168,7 +164,7 @@ class NotificationService {
 
             $debug = (getenv('SMTP_DEBUG') === '1');
             if ($cfg !== null) {
-                // Use explicit SMTP config
+                
                 $mailer->isSMTP();
                 $mailer->Host = $cfg['host'];
                 $mailer->SMTPAuth = !empty($cfg['user']);
@@ -177,7 +173,7 @@ class NotificationService {
                 $mailer->SMTPSecure = strtolower($cfg['secure']) === 'ssl' ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS : PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
                 $mailer->Port = $cfg['port'];
 
-                // Allow opting-in to self-signed certificates via env
+                
                 $allowSelfSigned = getenv('SMTP_ALLOW_SELF_SIGNED');
                 if ($allowSelfSigned === '1' || strtolower((string)$allowSelfSigned) === 'true') {
                     $mailer->SMTPOptions = [
@@ -191,16 +187,16 @@ class NotificationService {
 
                 $mailer->setFrom($cfg['from'], $cfg['fromName']);
 
-                // Optional verbose SMTP debug to logs/email.log when SMTP_DEBUG=1
+                
                 if ($debug) {
-                    $mailer->SMTPDebug = 2; // show client and server messages
+                    $mailer->SMTPDebug = 2; 
                     $mailer->Debugoutput = function ($str, $level) use ($toEmail) {
                         $path = __DIR__ . '/../logs/email.log';
                         @file_put_contents($path, date('c') . " SMTP DEBUG [" . ($toEmail ?? 'unknown') . "] " . trim($str) . PHP_EOL, FILE_APPEND | LOCK_EX);
                     };
                 }
             } else {
-                // Fallback to PHP mail() transport so email still attempts delivery
+                
                 $mailer->isMail();
                 $mailer->setFrom($fallbackFrom, $fallbackFromName);
                 $this->logEmail('SMTP not configured; using mail() transport to send to ' . $toEmail);
@@ -229,7 +225,7 @@ class NotificationService {
             $logPath = __DIR__ . '/../logs/email.log';
             @file_put_contents($logPath, date('c') . ' ' . $message . "\n", FILE_APPEND | LOCK_EX);
         } catch (Throwable $t) {
-            // ignore logging failures
+            
         }
     }
 }

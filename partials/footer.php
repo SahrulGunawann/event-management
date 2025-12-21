@@ -68,7 +68,6 @@
     font-size: 0.85rem;
 }
 
-/* Tablet responsive footer */
 @media (min-width: 768px) and (max-width: 991px) {
     .footer {
         padding: 1.75rem 0 !important;
@@ -83,7 +82,6 @@
     }
 }
 
-/* Mobile responsive footer */
 @media (max-width: 767px) {
     .footer {
         padding: 0.75rem 0 !important;
@@ -142,7 +140,6 @@
     }
 }
 
-/* Make body use flexbox to push footer to bottom */
 body {
     display: flex;
     flex-direction: column;

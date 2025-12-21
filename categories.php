@@ -14,7 +14,7 @@ if ($_SESSION['role'] !== 'admin') {
 
 $categoryModel = new EventCategory();
 
-// Handle delete action
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
     $csrf = $_POST['csrf_token'] ?? '';
     $id = $_POST['category_id'] ?? null;
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Get all categories
+
 try {
     $categories = $categoryModel->getAll();
 } catch (Exception $e) {
@@ -176,7 +176,7 @@ try {
                 <?php else: ?>
                     <?php foreach ($categories as $category): ?>
                         <?php
-                            // Get event count for this category
+                            
                             $eventModel = new Event();
                             try {
                                 $eventCount = $eventModel->getCount($category['id'], null, null);

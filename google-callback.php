@@ -29,11 +29,11 @@ try {
 
     $expiresAt = $expiresIn ? date('Y-m-d H:i:s', time() + $expiresIn) : null;
 
-    // Store tokens in google_tokens table, but adapt to actual schema (don't assume columns)
+    
     $db = getDBConnection();
     $userId = intval($_SESSION['user_id'] ?? 0);
 
-    // Inspect columns
+    
     $colsStmt = $db->query("SHOW COLUMNS FROM google_tokens");
     $cols = array_map(function($r){ return $r['Field']; }, $colsStmt->fetchAll());
 
@@ -45,7 +45,7 @@ try {
     if (in_array('expires_at', $cols)) $data['expires_at'] = $expiresAt;
     if (in_array('scope', $cols)) $data['scope'] = $scope;
 
-    // Determine whether a row exists for this user (by user_id if present)
+    
     $exists = false;
     if (in_array('user_id', $cols)) {
         $check = $db->prepare('SELECT id FROM google_tokens WHERE user_id = ? LIMIT 1');
@@ -54,7 +54,7 @@ try {
     }
 
     if ($exists) {
-        // Build UPDATE statement
+        
         $sets = [];
         $params = [];
         foreach ($data as $k => $v) {
@@ -69,7 +69,7 @@ try {
             $stmt->execute($params);
         }
     } else {
-        // Build INSERT statement
+        
         $fields = array_keys($data);
         $placeholders = implode(', ', array_fill(0, count($fields), '?'));
         $sql = "INSERT INTO google_tokens (" . implode(', ', $fields) . ") VALUES (" . $placeholders . ")";
@@ -77,7 +77,7 @@ try {
         $stmt->execute(array_values($data));
     }
 
-    // Redirect back to profile with success
+    
     redirect('profile.php');
 
 } catch (Exception $e) {

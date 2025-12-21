@@ -42,12 +42,12 @@ class Event {
                 $slugStmt = $this->db->prepare("UPDATE events SET slug = COALESCE(slug, CONCAT('event-', id)) WHERE id = ? AND (slug IS NULL OR slug = '')");
                 $slugStmt->execute([$eventId]);
             } catch (Exception $e) {
-                // ignore slug errors
+                
             }
 
             $lastId = $this->db->lastInsertId();
 
-            // Best-effort: sync new event to organizer's Google Calendar
+            
             try {
                 require_once __DIR__ . '/../services/GoogleService.php';
                 $gs = new GoogleService($this->db);

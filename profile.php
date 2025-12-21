@@ -25,7 +25,7 @@ $stmt = $db->prepare("SELECT id, username, full_name, email, phone, role, avatar
 $stmt->execute([$user_id]);
 $user = $stmt->fetch();
 
-// Check whether this user has a google_tokens row (connected)
+
 try {
     $tokStmt = $db->prepare("SELECT COUNT(*) AS cnt FROM google_tokens WHERE user_id = ?");
     $tokStmt->execute([$user_id]);

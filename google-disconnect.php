@@ -13,8 +13,8 @@ try {
     $stmt = $db->prepare('DELETE FROM google_tokens WHERE user_id = ?');
     $stmt->execute([$userId]);
 
-    // Optionally revoke via Google API if tokens present (best-effort)
-    // Redirect back to profile with a simple message via session
+    
+    
     $_SESSION['google_disconnect_msg'] = 'Disconnected from Google Calendar.';
     redirect('profile.php');
 } catch (Exception $e) {
