@@ -1,33 +1,33 @@
 Event Management — README
 
-## Overview
+## Ringkasan
 
-Sistem Manajemen Event Mahasiswa: PHP native + MySQL, integrasi Google Calendar, notifikasi (email / web-push), analytics dan grafik.
+Sistem Manajemen Event untuk mahasiswa: PHP native + MySQL, terintegrasi dengan Google Calendar, notifikasi (email / web-push), serta analytics dan grafik.
 
-## Prerequisites
+## Prasyarat
 
-- PHP 8.x with `pdo_mysql` (or `pdo_sqlite` fallback)
+- PHP 8.x dengan ekstensi `pdo_mysql` (atau `pdo_sqlite` sebagai cadangan)
 - MySQL / MariaDB
 - Composer
-- A browser for UI and Google OAuth redirect
+- Browser untuk antarmuka dan redirect Google OAuth
 
-## Quick setup (local)
+## Setup cepat (lokal)
 
-1. Clone the repo to your web root (Laragon / XAMPP):
+1. Clone repository ke web root Anda (Laragon / XAMPP):
 
 git clone <repo> .
 
-2. Install composer deps:
+2. Install dependensi composer:
 
 composer install
 
-3. Copy and edit `.env` (do NOT commit secrets):
+3. Salin dan edit `.env` (JANGAN commit secret):
 
 cp .env .env.local
 
-# Edit .env.local and set DB\_\* and Google/SMTP keys
+# Edit `.env.local` dan set variabel DB\_\* serta kunci Google/SMTP
 
-Important `.env` variables (example values — replace):
+Variabel `.env` penting (contoh — ganti dengan nilai Anda):
 
 DB_HOST=localhost
 DB_NAME=event_management
@@ -49,92 +49,92 @@ SMTP_PASS=supersecret
 SMTP_FROM=you@example.com
 SMTP_FROM_NAME="Event Management"
 
-4. Import database schema:
+4. Import skema database:
 
 mysql -u <user> -p < database.sql
 
-or, using Docker / tools, import `database.sql` via client.
+atau, menggunakan Docker/alat lain, import `database.sql` via client.
 
-5. Seed demo data (optional):
+5. Isi data demo (opsional):
 
 php scripts/seed_dummy.php
 php scripts/seed_more_events.php
 
-6. Start local server (Laragon or built-in PHP server for quick test):
+6. Jalankan server lokal (Laragon atau built-in PHP server untuk uji cepat):
 
 php -S localhost:8000 -t .
 
-Then open http://localhost:8000 (or the path configured in `APP_BASE_URL`).
+Buka http://localhost:8000 (atau path yang dikonfigurasi di `APP_BASE_URL`).
 
-## Demo accounts
+## Akun demo
 
-If you ran seed scripts, sample accounts may be created. If not, create:
+Jika Anda menjalankan script seed, akun contoh mungkin sudah dibuat. Jika belum, buatlah:
 
-- Admin: create user via register form and set role to `admin` in DB.
-- User: register via UI.
+- Admin: daftar melalui form register lalu ubah role menjadi `admin` di DB.
+- User: daftar melalui antarmuka.
 
-## Core features & where to look
+## Fitur inti & lokasi file terkait
 
-- Authentication: `register.php`, `login.php` (password_hash / password_verify)
-- Events CRUD: `event-create.php`, `event-edit.php`, `event-handler.php`, `event-view.php`
-- Models: `models/` (e.g. `Event.php`)
-- Google Calendar integration: `google-auth.php`, `google-callback.php`, `services/GoogleService.php`
-- API client (Eventbrite): `api/ApiClientEvent.php` (optional)
-- Caching for external APIs: DB table `api_cache` (see `ApiClientEvent::cacheData`)
-- Notifications: `services/NotificationService.php`, `notifications.php` and `scripts/send_reminders.php` (email / web push)
-- Analytics: `services/AnalyticsService.php`, dashboard views in `views/dashboard/`
+- Otentikasi: `register.php`, `login.php` (menggunakan `password_hash` / `password_verify`)
+- CRUD Event: `event-create.php`, `event-edit.php`, `event-handler.php`, `event-view.php`
+- Model: direktori `models/` (mis. `Event.php`)
+- Integrasi Google Calendar: `google-auth.php`, `google-callback.php`, `services/GoogleService.php`
+- Client API (Eventbrite): `api/ApiClientEvent.php` (opsional)
+- Caching untuk API eksternal: tabel DB `api_cache` (lihat `ApiClientEvent::cacheData`)
+- Notifikasi: `services/NotificationService.php`, `notifications.php` dan `scripts/send_reminders.php` (email / web-push)
+- Analytics: `services/AnalyticsService.php`, tampilan dashboard di `views/dashboard/`
 
-## Useful CLI scripts
+## Skrip CLI berguna
 
-- Sync single event to Google: `php scripts/sync_event_to_google.php <event_id> <user_id>`
-- List events in Google for a user: `php scripts/list_google_events.php <user_id>`
-- List calendars for a user: `php scripts/list_google_calendars.php <user_id>`
-- Refresh Google cache (GUI): open `/google-refresh-cache.php` while logged-in
-- Seed data: `php scripts/seed_dummy.php` (and other seed scripts)
-- Send reminders: `php scripts/send_reminders.php --hours=24`
+- Sinkronkan satu event ke Google: `php scripts/sync_event_to_google.php <event_id> <user_id>`
+- Daftar event di Google untuk user: `php scripts/list_google_events.php <user_id>`
+- Daftar kalender untuk user: `php scripts/list_google_calendars.php <user_id>`
+- Segarkan cache Google (GUI): buka `/google-refresh-cache.php` saat sudah login
+- Seed data: `php scripts/seed_dummy.php` (dan skrip seed lainnya)
+- Kirim pengingat: `php scripts/send_reminders.php --hours=24`
 
-## About `api_cache` table
+## Tentang tabel `api_cache`
 
-`api_cache` stores JSON responses from external API clients (Eventbrite, Google Calendar listing/events cache). Fields:
+Tabel `api_cache` menyimpan respons JSON dari client API eksternal (Eventbrite, cache listing/event Google Calendar). Kolom:
 
-- `api_name` — identifier like `eventbrite`, `google_calendar_events`.
-- `cache_key` — unique key for the request (e.g. md5 of params).
-- `response_data` — raw JSON response.
-- `expires_at` — TTL expiry.
+- `api_name` — identifier seperti `eventbrite`, `google_calendar_events`.
+- `cache_key` — kunci unik untuk request (mis. md5 dari parameter).
+- `response_data` — respons JSON mentah.
+- `expires_at` — waktu kedaluwarsa (TTL).
 
-To populate cache for Google Calendar: login with a user that connected Google, then open:
+Untuk mengisi cache Google Calendar: login dengan user yang sudah menghubungkan Google, lalu buka:
 
 http://localhost/event-management/google-refresh-cache.php
 
-This will fetch calendars & events and store responses in `api_cache`.
+Hal ini akan mengambil daftar kalender & event dan menyimpan respons ke `api_cache`.
 
-## Notes on requirements mapping
+## Pemetaan kebutuhan (requirements)
 
-- Technology stack: PHP native + MySQL — implemented.
-- OOP: services and models use classes (GoogleService, AnalyticsService, NotificationService).
-- Auth: login/register present; Google OAuth implemented.
-- CRUD: events & categories CRUD present.
-- API integration: Google Calendar integrated; Eventbrite client included (optional).
-- Notifikasi: NotificationService supports email & push storage; sw.js present for web-push.
-- Grafik & analytics: Chart.js used in admin/user dashboards; `AnalyticsService` provides data and CSV export.
+- Stack teknologi: PHP native + MySQL — sudah diimplementasikan.
+- OOP: services dan models menggunakan kelas (GoogleService, AnalyticsService, NotificationService).
+- Auth: login/register tersedia; Google OAuth diimplementasikan.
+- CRUD: operasi CRUD untuk event & kategori tersedia.
+- Integrasi API: Google Calendar terintegrasi; client Eventbrite disertakan (opsional).
+- Notifikasi: `NotificationService` mendukung email & penyimpanan push; `sw.js` tersedia untuk web-push.
+- Grafik & analytics: Chart.js digunakan di dashboard admin/user; `AnalyticsService` menyediakan data dan ekspor CSV.
 
-Remaining recommended improvements (optional but recommended to satisfy full assignment deliverables):
+Perbaikan yang direkomendasikan (opsional tetapi disarankan):
 
-1. Documentation: include ERD image, architecture diagram, endpoint list — create `docs/` folder with images.
-2. Demo accounts: include SQL dump with seeded admin/user credentials.
-3. Web-push UI: ensure subscription flow (subscribe/unsubscribe) is enabled in profile page.
-4. Persist `google_event_id` in `event_participants` to allow rollback (delete event on unregister).
+1. Dokumentasi: sertakan gambar ERD, diagram arsitektur, daftar endpoint — buat folder `docs/` dengan gambar.
+2. Akun demo: sertakan dump SQL dengan kredensial admin/user yang diisi.
+3. UI web-push: pastikan alur subscription (subscribe/unsubscribe) aktif di halaman profil.
+4. Simpan `google_event_id` di `event_participants` untuk memungkinkan rollback (hapus event saat unregister).
 
-## Help & debugging
+## Bantuan & debugging
 
-- Logs: `logs/google_sync.log`, `logs/email.log`.
-- If Google calendar events do not appear in UI, ensure you are viewing the same Google account and calendar (primary) and that the event was created under that account.
-- For SMTP/email issues, check `logs/email.log` and `.env` SMTP settings.
+- Log: `logs/google_sync.log`, `logs/email.log`.
+- Jika event Google Calendar tidak muncul di UI, pastikan Anda melihat akun Google dan kalender yang sama (primary) dan bahwa event dibuat di akun tersebut.
+- Untuk masalah SMTP/email, periksa `logs/email.log` dan pengaturan SMTP di `.env`.
 
-If you want, I can next:
+Jika Anda mau, saya bisa melanjutkan dengan:
 
-- (A) Generate a complete README + demo SQL dump with admin/user credentials, or
-- (B) Add `google_event_id` column + logic to store/delete Google events on unregister, or
-- (C) Add ERD + architecture diagrams into `docs/`.
+- (A) Membuat README lengkap + SQL dump demo dengan kredensial admin/user, atau
+- (B) Menambahkan kolom `google_event_id` + logika untuk menyimpan/menghapus event Google saat unregister, atau
+- (C) Menambahkan ERD + diagram arsitektur ke folder `docs/`.
 
-Pick one and I'll implement it.
+Pilih salah satu dan saya akan mengimplementasikannya.
