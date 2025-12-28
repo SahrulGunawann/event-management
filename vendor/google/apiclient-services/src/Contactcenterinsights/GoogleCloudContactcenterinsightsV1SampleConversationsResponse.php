@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1SampleConversationsResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1SampleConversationsResponse::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1SampleConversationsResponse');

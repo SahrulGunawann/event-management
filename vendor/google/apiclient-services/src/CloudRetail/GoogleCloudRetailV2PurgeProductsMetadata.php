@@ -1,0 +1,60 @@
+<?php
+
+
+namespace Google\Service\CloudRetail;
+
+class GoogleCloudRetailV2PurgeProductsMetadata extends \Google\Model
+{
+  
+  public $createTime;
+  
+  public $failureCount;
+  
+  public $successCount;
+  
+  public $updateTime;
+
+  
+  public function setCreateTime($createTime)
+  {
+    $this->createTime = $createTime;
+  }
+  
+  public function getCreateTime()
+  {
+    return $this->createTime;
+  }
+  
+  public function setFailureCount($failureCount)
+  {
+    $this->failureCount = $failureCount;
+  }
+  
+  public function getFailureCount()
+  {
+    return $this->failureCount;
+  }
+  
+  public function setSuccessCount($successCount)
+  {
+    $this->successCount = $successCount;
+  }
+  
+  public function getSuccessCount()
+  {
+    return $this->successCount;
+  }
+  
+  public function setUpdateTime($updateTime)
+  {
+    $this->updateTime = $updateTime;
+  }
+  
+  public function getUpdateTime()
+  {
+    return $this->updateTime;
+  }
+}
+
+
+class_alias(GoogleCloudRetailV2PurgeProductsMetadata::class, 'Google_Service_CloudRetail_GoogleCloudRetailV2PurgeProductsMetadata');

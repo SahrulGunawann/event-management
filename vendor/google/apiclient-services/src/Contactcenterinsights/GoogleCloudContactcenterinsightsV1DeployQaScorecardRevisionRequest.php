@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Contactcenterinsights;
+
+class GoogleCloudContactcenterinsightsV1DeployQaScorecardRevisionRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudContactcenterinsightsV1DeployQaScorecardRevisionRequest::class, 'Google_Service_Contactcenterinsights_GoogleCloudContactcenterinsightsV1DeployQaScorecardRevisionRequest');

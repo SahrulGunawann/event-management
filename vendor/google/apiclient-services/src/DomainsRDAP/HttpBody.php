@@ -1,0 +1,49 @@
+<?php
+
+
+namespace Google\Service\DomainsRDAP;
+
+class HttpBody extends \Google\Collection
+{
+  protected $collection_key = 'extensions';
+  
+  public $contentType;
+  
+  public $data;
+  
+  public $extensions;
+
+  
+  public function setContentType($contentType)
+  {
+    $this->contentType = $contentType;
+  }
+  
+  public function getContentType()
+  {
+    return $this->contentType;
+  }
+  
+  public function setData($data)
+  {
+    $this->data = $data;
+  }
+  
+  public function getData()
+  {
+    return $this->data;
+  }
+  
+  public function setExtensions($extensions)
+  {
+    $this->extensions = $extensions;
+  }
+  
+  public function getExtensions()
+  {
+    return $this->extensions;
+  }
+}
+
+
+class_alias(HttpBody::class, 'Google_Service_DomainsRDAP_HttpBody');

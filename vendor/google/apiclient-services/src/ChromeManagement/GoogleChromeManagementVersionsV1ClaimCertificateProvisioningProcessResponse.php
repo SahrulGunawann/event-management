@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\ChromeManagement;
+
+class GoogleChromeManagementVersionsV1ClaimCertificateProvisioningProcessResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleChromeManagementVersionsV1ClaimCertificateProvisioningProcessResponse::class, 'Google_Service_ChromeManagement_GoogleChromeManagementVersionsV1ClaimCertificateProvisioningProcessResponse');

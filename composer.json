@@ -1,0 +1,22 @@
+{
+  "name": "event-management/app",
+  "description": "event management app",
+  "type": "project",
+  "require": {
+    "php": "^8.0",
+    "google/apiclient": "^2.18",
+    "phpmailer/phpmailer": "^7.0",
+    "minishlink/web-push": "^8.0",
+    "guzzlehttp/guzzle": "^7.10"
+  },
+  "autoload": {
+    "classmap": [
+      "services/",
+      "models/",
+      "scripts/",
+      "public/"
+    ]
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\Integrations;
+
+class GoogleCloudIntegrationsV1alphaValidateIntegrationVersionResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudIntegrationsV1alphaValidateIntegrationVersionResponse::class, 'Google_Service_Integrations_GoogleCloudIntegrationsV1alphaValidateIntegrationVersionResponse');

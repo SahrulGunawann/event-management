@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DiscoveryEngine;
+
+class GoogleCloudDiscoveryengineV1GenerateGroundedContentRequestGroundingSourceEnterpriseWebRetrievalSource extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDiscoveryengineV1GenerateGroundedContentRequestGroundingSourceEnterpriseWebRetrievalSource::class, 'Google_Service_DiscoveryEngine_GoogleCloudDiscoveryengineV1GenerateGroundedContentRequestGroundingSourceEnterpriseWebRetrievalSource');

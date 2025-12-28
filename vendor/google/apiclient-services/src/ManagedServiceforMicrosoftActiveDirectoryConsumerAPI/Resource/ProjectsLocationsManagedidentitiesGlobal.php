@@ -1,0 +1,12 @@
+<?php
+
+
+namespace Google\Service\ManagedServiceforMicrosoftActiveDirectoryConsumerAPI\Resource;
+
+
+class ProjectsLocationsManagedidentitiesGlobal extends \Google\Service\Resource
+{
+}
+
+
+class_alias(ProjectsLocationsManagedidentitiesGlobal::class, 'Google_Service_ManagedServiceforMicrosoftActiveDirectoryConsumerAPI_Resource_ProjectsLocationsManagedidentitiesGlobal');

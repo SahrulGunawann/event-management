@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DriveLabels;
+
+class GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseUpdateFieldTypeResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseUpdateFieldTypeResponse::class, 'Google_Service_DriveLabels_GoogleAppsDriveLabelsV2DeltaUpdateLabelResponseUpdateFieldTypeResponse');

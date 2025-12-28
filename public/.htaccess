@@ -1,0 +1,15 @@
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Jika aplikasi Anda dilayani dari subdirektori, sesuaikan RewriteBase,
+  # mis. RewriteBase /event-management/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L]
+</IfModule>
+
+# Mencegah akses langsung ke berkas dot sensitif
+<FilesMatch "^\.(env|gitignore|htaccess)$">
+  Require all denied
+</FilesMatch>

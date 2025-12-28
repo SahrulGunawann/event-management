@@ -1,0 +1,91 @@
+<?php
+
+
+namespace Google\Service\ServiceManagement;
+
+class Enum extends \Google\Collection
+{
+  
+  public const SYNTAX_SYNTAX_PROTO2 = 'SYNTAX_PROTO2';
+  
+  public const SYNTAX_SYNTAX_PROTO3 = 'SYNTAX_PROTO3';
+  
+  public const SYNTAX_SYNTAX_EDITIONS = 'SYNTAX_EDITIONS';
+  protected $collection_key = 'options';
+  
+  public $edition;
+  protected $enumvalueType = EnumValue::class;
+  protected $enumvalueDataType = 'array';
+  
+  public $name;
+  protected $optionsType = Option::class;
+  protected $optionsDataType = 'array';
+  protected $sourceContextType = SourceContext::class;
+  protected $sourceContextDataType = '';
+  
+  public $syntax;
+
+  
+  public function setEdition($edition)
+  {
+    $this->edition = $edition;
+  }
+  
+  public function getEdition()
+  {
+    return $this->edition;
+  }
+  
+  public function setEnumvalue($enumvalue)
+  {
+    $this->enumvalue = $enumvalue;
+  }
+  
+  public function getEnumvalue()
+  {
+    return $this->enumvalue;
+  }
+  
+  public function setName($name)
+  {
+    $this->name = $name;
+  }
+  
+  public function getName()
+  {
+    return $this->name;
+  }
+  
+  public function setOptions($options)
+  {
+    $this->options = $options;
+  }
+  
+  public function getOptions()
+  {
+    return $this->options;
+  }
+  
+  public function setSourceContext(SourceContext $sourceContext)
+  {
+    $this->sourceContext = $sourceContext;
+  }
+  
+  public function getSourceContext()
+  {
+    return $this->sourceContext;
+  }
+  
+  public function setSyntax($syntax)
+  {
+    $this->syntax = $syntax;
+  }
+  
+  public function getSyntax()
+  {
+    return $this->syntax;
+  }
+}
+
+
+class_alias(Enum::class, 'Google_Service_ServiceManagement_Enum');

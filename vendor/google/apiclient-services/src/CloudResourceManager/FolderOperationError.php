@@ -1,0 +1,46 @@
+<?php
+
+
+namespace Google\Service\CloudResourceManager;
+
+class FolderOperationError extends \Google\Model
+{
+  
+  public const ERROR_MESSAGE_ID_ERROR_TYPE_UNSPECIFIED = 'ERROR_TYPE_UNSPECIFIED';
+  
+  public const ERROR_MESSAGE_ID_ACTIVE_FOLDER_HEIGHT_VIOLATION = 'ACTIVE_FOLDER_HEIGHT_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_MAX_CHILD_FOLDERS_VIOLATION = 'MAX_CHILD_FOLDERS_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_FOLDER_NAME_UNIQUENESS_VIOLATION = 'FOLDER_NAME_UNIQUENESS_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_RESOURCE_DELETED_VIOLATION = 'RESOURCE_DELETED_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_PARENT_DELETED_VIOLATION = 'PARENT_DELETED_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_CYCLE_INTRODUCED_VIOLATION = 'CYCLE_INTRODUCED_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_FOLDER_BEING_MOVED_VIOLATION = 'FOLDER_BEING_MOVED_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_FOLDER_TO_DELETE_NON_EMPTY_VIOLATION = 'FOLDER_TO_DELETE_NON_EMPTY_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_DELETED_FOLDER_HEIGHT_VIOLATION = 'DELETED_FOLDER_HEIGHT_VIOLATION';
+  
+  public const ERROR_MESSAGE_ID_FOLDER_TO_DELETE_CONFIGURED_CAPABILITY_VIOLATION = 'FOLDER_TO_DELETE_CONFIGURED_CAPABILITY_VIOLATION';
+  
+  public $errorMessageId;
+
+  
+  public function setErrorMessageId($errorMessageId)
+  {
+    $this->errorMessageId = $errorMessageId;
+  }
+  
+  public function getErrorMessageId()
+  {
+    return $this->errorMessageId;
+  }
+}
+
+
+class_alias(FolderOperationError::class, 'Google_Service_CloudResourceManager_FolderOperationError');

@@ -1,0 +1,488 @@
+<?php
+
+?>
+
+<div class="row mb-4 stats-row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card primary">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-muted mb-2">Total Events</h6>
+                    <h3 class="mb-0"><?= intval($total_events_count ?? 0) ?></h3>
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up"></i> Active events
+                    </small>
+                </div>
+                <div class="ms-3">
+                    <i class="fas fa-calendar fa-2x text-primary"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card success">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-muted mb-2">Categories</h6>
+                    <h3 class="mb-0"><?= intval($total_categories_count ?? 0) ?></h3>
+                    <small class="text-success">
+                        <i class="fas fa-check"></i> Available
+                    </small>
+                </div>
+                <div class="ms-3">
+                    <i class="fas fa-tags fa-2x text-success"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card warning">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-muted mb-2">My Registrations</h6>
+                    <h3 class="mb-0"><?= intval($my_registered_count ?? 0) ?></h3>
+                    <small class="text-warning">
+                        <i class="fas fa-user-check"></i> Active
+                    </small>
+                </div>
+                <div class="ms-3">
+                    <i class="fas fa-user-check fa-2x text-warning"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card info">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-muted mb-2">Your Role</h6>
+                    <h3 class="mb-0"><?= htmlspecialchars(ucfirst($role ?? 'user')) ?></h3>
+                    <small class="text-info">
+                        <i class="fas fa-user"></i> Access level
+                    </small>
+                </div>
+                <div class="ms-3">
+                    <i class="fas fa-user-shield fa-2x text-info"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php
+  
+  $upcoming_events = [];
+  $events_by_date = []; 
+  if (!empty($all_events) && is_array($all_events)) {
+      $nowTs = time();
+      foreach ($all_events as $ev) {
+          $startTs = !empty($ev['start_date']) ? strtotime($ev['start_date']) : null;
+          $endTs   = !empty($ev['end_date']) ? strtotime($ev['end_date']) : null;
+          $isFuture = $startTs && $startTs >= $nowTs;
+          $isOngoing = $startTs && $startTs <= $nowTs && ($endTs === null || $endTs >= $nowTs);
+          if ($isFuture || $isOngoing) {
+              $upcoming_events[] = $ev;
+              
+              if ($startTs) {
+                  $dateKey = date('Y-m-d', $startTs);
+                  if (!isset($events_by_date[$dateKey])) {
+                      $events_by_date[$dateKey] = [];
+                  }
+                  $events_by_date[$dateKey][] = $ev;
+              }
+          }
+      }
+      usort($upcoming_events, function($a, $b){
+          $aTs = !empty($a['start_date']) ? strtotime($a['start_date']) : PHP_INT_MAX;
+          $bTs = !empty($b['start_date']) ? strtotime($b['start_date']) : PHP_INT_MAX;
+          return $aTs <=> $bTs;
+      });
+      $upcoming_events = array_slice($upcoming_events, 0, 5);
+  }
+?>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="chart-container">
+            <h5 class="mb-3">My Event Status</h5>
+            <?php 
+            $event_status_data = [
+                intval($status_breakdown['registered'] ?? 0),
+                intval($status_breakdown['ongoing'] ?? 0),
+                intval($status_breakdown['attended'] ?? 0)
+            ];
+            $has_status_data = array_sum($event_status_data) > 0;
+            ?>
+            <?php if ($has_status_data): ?>
+                <canvas id="eventStatusChart"></canvas>
+            <?php else: ?>
+                <div class="no-data">
+                    <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                    <p>No event data available</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-container">
+            <h5 class="mb-3">Event Categories</h5>
+            <?php 
+            $category_data = array_slice($categories ?? [], 0, 5);
+            $has_category_data = !empty($category_data);
+            ?>
+            <?php if ($has_category_data): ?>
+                <canvas id="categoryChart"></canvas>
+            <?php else: ?>
+                <div class="no-data">
+                    <i class="fas fa-tags fa-3x mb-3"></i>
+                    <p>No categories available</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4 align-items-stretch">
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="mb-0">Upcoming Events</h4>
+                    <a href="events/index.php" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-arrow-right me-1"></i>View All
+                    </a>
+                </div>
+                
+                <?php if (empty($upcoming_events)): ?>
+                    <div class="text-center py-5 flex-grow-1 d-flex flex-column justify-content-center">
+                        <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">No upcoming events</h5>
+                        <p class="text-muted">Check back later for new events!</p>
+                    </div>
+                <?php else: ?>
+                    <div class="row flex-grow-1 align-items-stretch">
+                        <?php foreach (array_slice($upcoming_events, 0, 2) as $event): ?>
+                            <div class="col-md-6 mb-4 d-flex">
+                                <div class="card event-card w-100 h-100">
+                                    <div class="event-image position-relative">
+                                        <i class="fas fa-calendar-alt"></i>
+                                        <span class="category-badge" style="background-color: <?= $event['category_color'] ?? '#007bff' ?>; color: white;">
+                                            <?= htmlspecialchars($event['category_name'] ?? 'Event') ?>
+                                        </span>
+                                    </div>
+                                    <div class="card-body d-flex flex-column">
+                                        <h6 class="card-title mb-2"><?= htmlspecialchars($event['title'] ?? 'Untitled Event') ?></h6>
+                                        <p class="card-text text-muted small mb-2">
+                                            <i class="fas fa-map-marker-alt me-1"></i><?= htmlspecialchars($event['location'] ?? 'Location TBD') ?>
+                                        </p>
+                                        <p class="card-text flex-grow-1">
+                                            <?= strlen($event['description'] ?? '') > 80 ? substr($event['description'], 0, 80) . '...' : ($event['description'] ?? 'No description available') ?>
+                                        </p>
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <small class="text-muted">
+                                                <i class="fas fa-users me-1"></i><?= $event['participant_count'] ?? 0 ?> / <?= $event['max_participants'] ?? '∞' ?>
+                                            </small>
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i><?= !empty($event['start_date']) ? date('M d, H:i', strtotime($event['start_date'])) : 'TBA' ?>
+                                            </small>
+                                        </div>
+                                        <a href="events/view.php?id=<?= $event['id'] ?? '' ?>" class="btn btn-primary btn-sm w-100 mt-auto">
+                                            View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-3 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="mb-0">Calendar</h4>
+                </div>
+                <div id="miniCalendar" class="flex-grow-1 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <button class="btn btn-sm btn-outline-secondary" id="calPrev">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div class="fw-bold text-center flex-grow-1" id="calTitle" style="font-size: 1.1rem;"></div>
+                        <button class="btn btn-sm btn-outline-secondary" id="calNext">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <div class="calendar-grid flex-grow-1">
+                        <table class="table table-sm mb-0 h-100" id="calGrid" style="border: none;">
+                            <thead>
+                                <tr>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Sun</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Mon</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Tue</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Wed</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Thu</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Fri</th>
+                                    <th class="text-center py-2 text-muted" style="font-size: 0.85rem; border: none;">Sat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="eventDetailsModal" tabindex="-1" aria-labelledby="eventDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventDetailsModalLabel">Events on <span id="modalDate"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="eventDetailsBody">
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php
+$admin_event_status = $event_status_data ?? [0,0,0];
+$admin_category_data = [];
+
+if (isset($role) && $role === 'admin') {
+    $nowTs = time();
+    $upcoming = 0; $ongoing = 0; $past = 0;
+    foreach ((array)$all_events as $e) {
+        $start = !empty($e['start_date']) ? strtotime($e['start_date']) : null;
+        $end = !empty($e['end_date']) ? strtotime($e['end_date']) : null;
+        if ($start && $start > $nowTs) {
+            $upcoming++;
+        } elseif ($start && $start <= $nowTs && (!$end || $end >= $nowTs)) {
+            $ongoing++;
+        } else {
+            $past++;
+        }
+    }
+    $admin_event_status = [$upcoming, $ongoing, $past];
+
+    if (!empty($categories) && is_array($categories)) {
+        foreach ($categories as $c) {
+            $name = $c['name'] ?? ($c['title'] ?? 'Unknown');
+            $cnt = $c['event_count'] ?? ($c['count'] ?? 0);
+            $color = $c['color'] ?? '#007bff';
+            $admin_category_data[] = [$name, intval($cnt), $color];
+        }
+    } else {
+        $catCounts = [];
+        foreach ((array)$all_events as $e) {
+            $catName = $e['category_name'] ?? ($e['category'] ?? 'Uncategorized');
+            if (!isset($catCounts[$catName])) $catCounts[$catName] = ['count'=>0,'color'=>$e['category_color'] ?? '#007bff'];
+            $catCounts[$catName]['count']++;
+        }
+        foreach ($catCounts as $k=>$v) {
+            $admin_category_data[] = [$k, intval($v['count']), $v['color'] ?? '#007bff'];
+        }
+    }
+}
+
+$out_event_status = $event_status_data ?? $admin_event_status;
+$out_category_data = (isset($role) && $role === 'admin') ? $admin_category_data : (array_map(function($cat){
+    return [
+        $cat['name'] ?? ($cat['title'] ?? 'Unknown'),
+        $cat['event_count'] ?? ($cat['count'] ?? 0),
+        $cat['color'] ?? '#007bff'
+    ];
+}, $category_data ?? []));
+?>
+<script>
+    (function(){
+        try {
+            const eventStatusCtx = document.getElementById('eventStatusChart');
+            if (eventStatusCtx) {
+                const statusData = <?= json_encode($out_event_status) ?>;
+                const hasData = Array.isArray(statusData) && statusData.some(v => v > 0);
+                if (hasData) {
+                    new Chart(eventStatusCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Registered','Ongoing','Attended'],
+                            datasets: [{
+                                data: statusData,
+                                backgroundColor: ['#007bff', '#28a745', '#17a2b8'],
+                                borderWidth: 2,
+                                borderColor: '#fff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                }
+            }
+
+            (function(){
+                const categoryCtx = document.getElementById('categoryChart');
+                const categoryDataRaw = <?= json_encode($out_category_data) ?> || [];
+                if (categoryCtx && categoryDataRaw.length) {
+                    const labels = categoryDataRaw.map(c => Array.isArray(c) ? c[0] : (c.name||c.title||'Unknown'));
+                    const data = categoryDataRaw.map(c => Array.isArray(c) ? c[1] : (c.event_count||c.count||0));
+                    const colors = categoryDataRaw.map(c => Array.isArray(c) ? (c[2]||'#007bff') : (c.color||'#007bff'));
+                    const hasData = data.some(v => Number(v) > 0);
+                    if (hasData) {
+                        new Chart(categoryCtx, {
+                            type: 'bar',
+                            data: { labels: labels, datasets: [{ label: 'Events per Category', data: data, backgroundColor: colors, borderWidth: 1 }] },
+                            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+                        });
+                    }
+                }
+            })();
+
+            (function() {
+                const titleEl = document.getElementById('calTitle');
+                const gridBody = document.querySelector('#calGrid tbody');
+                const btnPrev = document.getElementById('calPrev');
+                const btnNext = document.getElementById('calNext');
+                const eventDetailsModal = document.getElementById('eventDetailsModal');
+                if (!titleEl || !gridBody || !btnPrev || !btnNext) return;
+                const eventsData = <?= json_encode($events_by_date ?? []) ?>;
+                let bsModal = null;
+                if (typeof bootstrap !== 'undefined' && eventDetailsModal) bsModal = new bootstrap.Modal(eventDetailsModal, {});
+                function ensureModalReady(){ if (!bsModal && typeof bootstrap !== 'undefined' && eventDetailsModal) bsModal = new bootstrap.Modal(eventDetailsModal, {}); return !!bsModal; }
+                let viewDate = new Date();
+
+                function render() {
+                    const year = viewDate.getFullYear();
+                    const month = viewDate.getMonth();
+                    const first = new Date(year, month, 1);
+                    const startDay = first.getDay();
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    titleEl.textContent = first.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+                    const fragment = document.createDocumentFragment();
+                    let day = 1;
+                    for (let week=0; week<6; week++){
+                        const tr = document.createElement('tr');
+                        for (let dow=0; dow<7; dow++){
+                            const td = document.createElement('td');
+                            td.style.minWidth = '45px'; td.style.height = '60px'; td.style.padding = '4px'; td.style.border = '1px solid #e9ecef'; td.style.backgroundColor = '#f8f9fa'; td.style.textAlign = 'center'; td.style.verticalAlign = 'top';
+                            const isBeforeMonth = week===0 && dow < startDay;
+                            const isAfterMonth = day > daysInMonth;
+                            if (!isBeforeMonth && !isAfterMonth) {
+                                const today = new Date();
+                                const isToday = day === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                                const dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+                                const hasEvents = eventsData[dateStr] && eventsData[dateStr].length > 0;
+                                td.style.backgroundColor = isToday ? '#007bff' : '#fff';
+                                td.style.cursor = hasEvents ? 'pointer' : 'default';
+                                const daySpan = document.createElement('div'); daySpan.textContent = day; daySpan.style.fontWeight = isToday ? 'bold' : 'normal'; daySpan.style.color = isToday ? 'white' : '#333'; daySpan.style.fontSize = '0.95rem'; daySpan.style.marginBottom = hasEvents ? '3px' : '0'; td.appendChild(daySpan);
+                                if (hasEvents) {
+                                    const dot = document.createElement('div'); dot.style.width = '6px'; dot.style.height = '6px'; dot.style.backgroundColor = '#dc3545'; dot.style.borderRadius = '50%'; dot.style.margin = '0 auto'; td.appendChild(dot);
+                                    (function(ds, isT){ td.addEventListener('click', function(){ showEventsModal(ds); }); td.addEventListener('mouseenter', function(){ if(!isT) this.style.backgroundColor = '#e7f3ff'; }); td.addEventListener('mouseleave', function(){ if(!isT) this.style.backgroundColor = '#fff'; }); })(dateStr, isToday);
+                                }
+                                day++;
+                            } else {
+                                td.innerHTML = '&nbsp;';
+                            }
+                            tr.appendChild(td);
+                        }
+                        fragment.appendChild(tr);
+                        if (day > daysInMonth) break;
+                    }
+                    gridBody.innerHTML = '';
+                    gridBody.appendChild(fragment);
+                }
+
+                function showEventsModal(dateStr){ if (!ensureModalReady()) return; const events = eventsData[dateStr] || []; if (events.length===0) return; const date = new Date(dateStr + 'T00:00:00'); document.getElementById('modalDate').textContent = date.toLocaleDateString('en-US', { weekday: 'long', year:'numeric', month:'long', day:'numeric' }); let html = '<div class="event-list">'; events.forEach(event => { const startTime = event.start_date ? new Date(event.start_date).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }) : 'TBA'; html += '<div class="mb-3 pb-3 border-bottom">' + '<a href="events/view.php?id=' + (event.id || '') + '" class="text-decoration-none"><h6 class="text-primary mb-1">' + escapeHtml(event.title) + '</h6></a>' + '<small class="text-dark"><i class="fas fa-clock me-1"></i>' + startTime + '</small></div>'; }); html += '</div>'; document.getElementById('eventDetailsBody').innerHTML = html; bsModal.show(); }
+
+                function escapeHtml(text){ const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+
+                btnPrev.addEventListener('click', function(){ viewDate.setMonth(viewDate.getMonth() - 1); render(); });
+                btnNext.addEventListener('click', function(){ viewDate.setMonth(viewDate.getMonth() + 1); render(); });
+                render();
+            })();
+        } catch (err) { console.error('Admin inline dashboard script error:', err); }
+    })();
+</script>
+<style>
+.chart-container {
+    background: white;
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+    height: 380px;
+}
+.chart-container canvas {
+    max-height: 320px !important;
+}
+.no-data {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: #6c757d;
+}
+.event-card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+.event-card:hover {
+    transform: translateY(-5px);
+}
+.event-image {
+    height: 150px;
+    background: linear-gradient(135deg, #2b6cb0 0%, #60a5fa 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2rem;
+}
+.category-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.calendar-grid {
+    margin-top: 0;
+}
+.calendar-grid table {
+    margin-bottom: 0;
+}
+.calendar-grid thead th {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.calendar-grid tbody td {
+    transition: background-color 0.2s ease;
+    vertical-align: top;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+.event-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+.event-list .border-bottom:last-child {
+    border-bottom: none !important;
+}
+</style>

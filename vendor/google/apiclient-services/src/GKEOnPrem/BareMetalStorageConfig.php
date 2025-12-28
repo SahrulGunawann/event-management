@@ -1,0 +1,36 @@
+<?php
+
+
+namespace Google\Service\GKEOnPrem;
+
+class BareMetalStorageConfig extends \Google\Model
+{
+  protected $lvpNodeMountsConfigType = BareMetalLvpConfig::class;
+  protected $lvpNodeMountsConfigDataType = '';
+  protected $lvpShareConfigType = BareMetalLvpShareConfig::class;
+  protected $lvpShareConfigDataType = '';
+
+  
+  public function setLvpNodeMountsConfig(BareMetalLvpConfig $lvpNodeMountsConfig)
+  {
+    $this->lvpNodeMountsConfig = $lvpNodeMountsConfig;
+  }
+  
+  public function getLvpNodeMountsConfig()
+  {
+    return $this->lvpNodeMountsConfig;
+  }
+  
+  public function setLvpShareConfig(BareMetalLvpShareConfig $lvpShareConfig)
+  {
+    $this->lvpShareConfig = $lvpShareConfig;
+  }
+  
+  public function getLvpShareConfig()
+  {
+    return $this->lvpShareConfig;
+  }
+}
+
+
+class_alias(BareMetalStorageConfig::class, 'Google_Service_GKEOnPrem_BareMetalStorageConfig');

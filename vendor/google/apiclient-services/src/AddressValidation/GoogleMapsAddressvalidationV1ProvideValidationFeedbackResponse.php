@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\AddressValidation;
+
+class GoogleMapsAddressvalidationV1ProvideValidationFeedbackResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleMapsAddressvalidationV1ProvideValidationFeedbackResponse::class, 'Google_Service_AddressValidation_GoogleMapsAddressvalidationV1ProvideValidationFeedbackResponse');

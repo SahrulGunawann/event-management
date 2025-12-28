@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\DiscoveryEngine;
+
+class GoogleCloudDiscoveryengineV1betaPurgeSuggestionDenyListEntriesRequest extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudDiscoveryengineV1betaPurgeSuggestionDenyListEntriesRequest::class, 'Google_Service_DiscoveryEngine_GoogleCloudDiscoveryengineV1betaPurgeSuggestionDenyListEntriesRequest');

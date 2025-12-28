@@ -1,0 +1,23 @@
+DirectoryIndex public/index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Jika permintaan sudah menargetkan direktori public, jangan lakukan apa-apa
+  RewriteCond %{REQUEST_URI} !/public/
+  # Alihkan semua permintaan lainnya ke subfolder public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Tolak akses langsung ke folder sensitif dan berkas dot (dotfiles)
+
+<IfModule mod_authz_core.c>
+  <FilesMatch "(^\.|/(vendor|config|logs|scripts)/)">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "(^\.|/(vendor|config|logs|scripts)/)">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>

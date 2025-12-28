@@ -1,0 +1,85 @@
+<?php
+
+
+namespace Google\Service\Games;
+
+class LeaderboardScores extends \Google\Collection
+{
+  protected $collection_key = 'items';
+  protected $itemsType = LeaderboardEntry::class;
+  protected $itemsDataType = 'array';
+  
+  public $kind;
+  
+  public $nextPageToken;
+  
+  public $numScores;
+  protected $playerScoreType = LeaderboardEntry::class;
+  protected $playerScoreDataType = '';
+  
+  public $prevPageToken;
+
+  
+  public function setItems($items)
+  {
+    $this->items = $items;
+  }
+  
+  public function getItems()
+  {
+    return $this->items;
+  }
+  
+  public function setKind($kind)
+  {
+    $this->kind = $kind;
+  }
+  
+  public function getKind()
+  {
+    return $this->kind;
+  }
+  
+  public function setNextPageToken($nextPageToken)
+  {
+    $this->nextPageToken = $nextPageToken;
+  }
+  
+  public function getNextPageToken()
+  {
+    return $this->nextPageToken;
+  }
+  
+  public function setNumScores($numScores)
+  {
+    $this->numScores = $numScores;
+  }
+  
+  public function getNumScores()
+  {
+    return $this->numScores;
+  }
+  
+  public function setPlayerScore(LeaderboardEntry $playerScore)
+  {
+    $this->playerScore = $playerScore;
+  }
+  
+  public function getPlayerScore()
+  {
+    return $this->playerScore;
+  }
+  
+  public function setPrevPageToken($prevPageToken)
+  {
+    $this->prevPageToken = $prevPageToken;
+  }
+  
+  public function getPrevPageToken()
+  {
+    return $this->prevPageToken;
+  }
+}
+
+
+class_alias(LeaderboardScores::class, 'Google_Service_Games_LeaderboardScores');

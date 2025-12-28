@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\GoogleAnalyticsAdmin;
+
+class GoogleAnalyticsAdminV1betaAcknowledgeUserDataCollectionResponse extends \Google\Model
+{
+}
+
+
+class_alias(GoogleAnalyticsAdminV1betaAcknowledgeUserDataCollectionResponse::class, 'Google_Service_GoogleAnalyticsAdmin_GoogleAnalyticsAdminV1betaAcknowledgeUserDataCollectionResponse');

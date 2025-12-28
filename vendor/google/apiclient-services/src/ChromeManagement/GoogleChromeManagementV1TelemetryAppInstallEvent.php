@@ -1,0 +1,142 @@
+<?php
+
+
+namespace Google\Service\ChromeManagement;
+
+class GoogleChromeManagementV1TelemetryAppInstallEvent extends \Google\Model
+{
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_UNSPECIFIED = 'APPLICATION_INSTALL_REASON_UNSPECIFIED';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_SYSTEM = 'APPLICATION_INSTALL_REASON_SYSTEM';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_POLICY = 'APPLICATION_INSTALL_REASON_POLICY';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_OEM = 'APPLICATION_INSTALL_REASON_OEM';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_DEFAULT = 'APPLICATION_INSTALL_REASON_DEFAULT';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_SYNC = 'APPLICATION_INSTALL_REASON_SYNC';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_USER = 'APPLICATION_INSTALL_REASON_USER';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_SUB_APP = 'APPLICATION_INSTALL_REASON_SUB_APP';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_KIOSK = 'APPLICATION_INSTALL_REASON_KIOSK';
+  
+  public const APP_INSTALL_REASON_APPLICATION_INSTALL_REASON_COMMAND_LINE = 'APPLICATION_INSTALL_REASON_COMMAND_LINE';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_UNSPECIFIED = 'APPLICATION_INSTALL_SOURCE_UNSPECIFIED';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_SYSTEM = 'APPLICATION_INSTALL_SOURCE_SYSTEM';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_SYNC = 'APPLICATION_INSTALL_SOURCE_SYNC';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_PLAY_STORE = 'APPLICATION_INSTALL_SOURCE_PLAY_STORE';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_CHROME_WEB_STORE = 'APPLICATION_INSTALL_SOURCE_CHROME_WEB_STORE';
+  
+  public const APP_INSTALL_SOURCE_APPLICATION_INSTALL_SOURCE_BROWSER = 'APPLICATION_INSTALL_SOURCE_BROWSER';
+  
+  public const APP_INSTALL_TIME_APPLICATION_INSTALL_TIME_UNSPECIFIED = 'APPLICATION_INSTALL_TIME_UNSPECIFIED';
+  
+  public const APP_INSTALL_TIME_APPLICATION_INSTALL_TIME_INIT = 'APPLICATION_INSTALL_TIME_INIT';
+  
+  public const APP_INSTALL_TIME_APPLICATION_INSTALL_TIME_RUNNING = 'APPLICATION_INSTALL_TIME_RUNNING';
+  
+  public const APP_TYPE_TELEMETRY_APPLICATION_TYPE_UNSPECIFIED = 'TELEMETRY_APPLICATION_TYPE_UNSPECIFIED';
+  
+  public const APP_TYPE_APPLICATION_TYPE_ARC = 'APPLICATION_TYPE_ARC';
+  
+  public const APP_TYPE_APPLICATION_TYPE_BUILT_IN = 'APPLICATION_TYPE_BUILT_IN';
+  
+  public const APP_TYPE_APPLICATION_TYPE_CROSTINI = 'APPLICATION_TYPE_CROSTINI';
+  
+  public const APP_TYPE_APPLICATION_TYPE_CHROME_APP = 'APPLICATION_TYPE_CHROME_APP';
+  
+  public const APP_TYPE_APPLICATION_TYPE_WEB = 'APPLICATION_TYPE_WEB';
+  
+  public const APP_TYPE_APPLICATION_TYPE_MAC_OS = 'APPLICATION_TYPE_MAC_OS';
+  
+  public const APP_TYPE_APPLICATION_TYPE_PLUGIN_VM = 'APPLICATION_TYPE_PLUGIN_VM';
+  
+  public const APP_TYPE_APPLICATION_TYPE_STANDALONE_BROWSER = 'APPLICATION_TYPE_STANDALONE_BROWSER';
+  
+  public const APP_TYPE_APPLICATION_TYPE_REMOTE = 'APPLICATION_TYPE_REMOTE';
+  
+  public const APP_TYPE_APPLICATION_TYPE_BOREALIS = 'APPLICATION_TYPE_BOREALIS';
+  
+  public const APP_TYPE_APPLICATION_TYPE_SYSTEM_WEB = 'APPLICATION_TYPE_SYSTEM_WEB';
+  
+  public const APP_TYPE_APPLICATION_TYPE_STANDALONE_BROWSER_CHROME_APP = 'APPLICATION_TYPE_STANDALONE_BROWSER_CHROME_APP';
+  
+  public const APP_TYPE_APPLICATION_TYPE_EXTENSION = 'APPLICATION_TYPE_EXTENSION';
+  
+  public const APP_TYPE_APPLICATION_TYPE_STANDALONE_BROWSER_EXTENSION = 'APPLICATION_TYPE_STANDALONE_BROWSER_EXTENSION';
+  
+  public const APP_TYPE_APPLICATION_TYPE_BRUSCHETTA = 'APPLICATION_TYPE_BRUSCHETTA';
+  
+  public $appId;
+  
+  public $appInstallReason;
+  
+  public $appInstallSource;
+  
+  public $appInstallTime;
+  
+  public $appType;
+
+  
+  public function setAppId($appId)
+  {
+    $this->appId = $appId;
+  }
+  
+  public function getAppId()
+  {
+    return $this->appId;
+  }
+  
+  public function setAppInstallReason($appInstallReason)
+  {
+    $this->appInstallReason = $appInstallReason;
+  }
+  
+  public function getAppInstallReason()
+  {
+    return $this->appInstallReason;
+  }
+  
+  public function setAppInstallSource($appInstallSource)
+  {
+    $this->appInstallSource = $appInstallSource;
+  }
+  
+  public function getAppInstallSource()
+  {
+    return $this->appInstallSource;
+  }
+  
+  public function setAppInstallTime($appInstallTime)
+  {
+    $this->appInstallTime = $appInstallTime;
+  }
+  
+  public function getAppInstallTime()
+  {
+    return $this->appInstallTime;
+  }
+  
+  public function setAppType($appType)
+  {
+    $this->appType = $appType;
+  }
+  
+  public function getAppType()
+  {
+    return $this->appType;
+  }
+}
+
+
+class_alias(GoogleChromeManagementV1TelemetryAppInstallEvent::class, 'Google_Service_ChromeManagement_GoogleChromeManagementV1TelemetryAppInstallEvent');

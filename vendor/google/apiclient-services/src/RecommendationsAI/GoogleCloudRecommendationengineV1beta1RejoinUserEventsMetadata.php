@@ -1,0 +1,11 @@
+<?php
+
+
+namespace Google\Service\RecommendationsAI;
+
+class GoogleCloudRecommendationengineV1beta1RejoinUserEventsMetadata extends \Google\Model
+{
+}
+
+
+class_alias(GoogleCloudRecommendationengineV1beta1RejoinUserEventsMetadata::class, 'Google_Service_RecommendationsAI_GoogleCloudRecommendationengineV1beta1RejoinUserEventsMetadata');

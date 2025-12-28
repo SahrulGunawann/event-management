@@ -1,0 +1,48 @@
+<?php
+
+
+namespace Google\Service\OnDemandScanning;
+
+class GrafeasV1SlsaProvenance02SlsaConfigSource extends \Google\Model
+{
+  
+  public $digest;
+  
+  public $entryPoint;
+  
+  public $uri;
+
+  
+  public function setDigest($digest)
+  {
+    $this->digest = $digest;
+  }
+  
+  public function getDigest()
+  {
+    return $this->digest;
+  }
+  
+  public function setEntryPoint($entryPoint)
+  {
+    $this->entryPoint = $entryPoint;
+  }
+  
+  public function getEntryPoint()
+  {
+    return $this->entryPoint;
+  }
+  
+  public function setUri($uri)
+  {
+    $this->uri = $uri;
+  }
+  
+  public function getUri()
+  {
+    return $this->uri;
+  }
+}
+
+
+class_alias(GrafeasV1SlsaProvenance02SlsaConfigSource::class, 'Google_Service_OnDemandScanning_GrafeasV1SlsaProvenance02SlsaConfigSource');
